@@ -263,7 +263,9 @@ const formulario = document.getElementById("formulario");
 
 function actualizar() {
     document.getElementById("balance").textContent =
-        moneda(balanceDisponible());
+        moneda(balanceDisponible() - finanzas.ahorros.reduce(
+    (total, a) => total + a.acumulado, 0
+));
 
     document.getElementById("ingresos").textContent =
         moneda(totalIngresos());
@@ -384,6 +386,85 @@ function abrir(seccion) {
             hoy.toISOString().slice(0, 10);
     }
 
+    
+    else if (seccion === "ahorros") {
+
+        const total = finanzas.ahorros.reduce(
+            (suma, a) => suma + a.acumulado, 0
+        );
+
+        formulario.innerHTML = `
+            <h2>🐷 Mis ahorros</h2>
+
+            <div class="balance">
+                <p>Total ahorrado</p>
+                <h2>${moneda(total)}</h2>
+            </div>
+
+            <h3>Crear nueva alcancía</h3>
+
+            <label>Nombre de la alcancía</label>
+            <input id="nombreAhorro"
+                placeholder="Ejemplo: Universidad">
+
+            <label>Meta de ahorro</label>
+            <input id="metaAhorro"
+                type="number" min="1">
+
+            <label>Cuenta vinculada</label>
+            <select id="cuentaAhorro">
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+            </select>
+
+            <button class="boton"
+                onclick="crearAhorro()">
+                + Crear alcancía
+            </button>
+
+            <h3>Mis alcancías</h3>
+
+            ${finanzas.ahorros.map(a => `
+                <div class="registro">
+                    <h3>🐷 ${seguro(a.nombre)}</h3>
+
+                    <h2>${moneda(a.acumulado)}</h2>
+
+                    <p>Meta: ${moneda(a.meta)}</p>
+
+                    <div class="barra">
+                        <div class="progreso"
+                            style="width:${Math.min(100,
+                            progresoAhorro(a))}%">
+                        </div>
+                    </div>
+
+                    <p>Progreso:
+                        ${progresoAhorro(a).toFixed(1)}%
+                    </p>
+
+                    <p>Faltan:
+                        ${moneda(Math.max(0,
+                        a.meta - a.acumulado))}
+                    </p>
+
+                    <button class="boton"
+                        onclick="abonarAhorro('${a.id}')">
+                        + Abonar dinero
+                    </button>
+
+                    <button class="boton"
+                        onclick="retirarAhorro('${a.id}')">
+                        Retirar dinero
+                    </button>
+                </div>
+            `).join("")}
+        `;
+    }
+
     else if (seccion === "presupuestos") {
 
         formulario.innerHTML = `
@@ -458,6 +539,85 @@ function abrir(seccion) {
     window.scrollTo(0, 0);
 }
 
+function crearAhorro() {
+
+    const nombre = valor("nombreAhorro");
+    const meta = numero("metaAhorro");
+    const cuenta = valor("cuentaAhorro");
+
+    if (!nombre || !Number.isFinite(meta) ||
+        meta <= 0 || !cuenta) {
+        alert("Completa todos los datos.");
+        return;
+    }
+
+    finanzas.ahorros.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        meta: meta,
+        acumulado: 0,
+        cuenta: cuenta
+    });
+
+    abrir("ahorros");
+}
+
+function reservadoCuenta(id) {
+
+    return finanzas.ahorros
+        .filter(a => a.cuenta === id)
+        .reduce((total, a) => total + a.acumulado, 0);
+}
+
+function abonarAhorro(id) {
+
+    const ahorro = finanzas.ahorros.find(a => a.id === id);
+
+    const monto = Number(
+        prompt("¿Cuánto dinero deseas ahorrar?")
+    );
+
+    if (!Number.isFinite(monto) || monto <= 0) return;
+
+    const cuenta = finanzas.cuentas.find(
+        c => c.id === ahorro.cuenta
+    );
+
+    const disponible =
+        saldoCuenta(cuenta) - reservadoCuenta(cuenta.id);
+
+    if (monto > disponible) {
+        alert("No tienes suficiente dinero disponible.");
+        return;
+    }
+
+    ahorro.acumulado += monto;
+
+    actualizar();
+    abrir("ahorros");
+}
+
+function retirarAhorro(id) {
+
+    const ahorro = finanzas.ahorros.find(a => a.id === id);
+
+    const monto = Number(
+        prompt("¿Cuánto dinero deseas retirar?")
+    );
+
+    if (!Number.isFinite(monto) || monto <= 0) return;
+
+    if (monto > ahorro.acumulado) {
+        alert("No tienes suficiente dinero en esta alcancía.");
+        return;
+    }
+
+    ahorro.acumulado -= monto;
+
+    actualizar();
+    abrir("ahorros");
+}
+
 function agregarCuenta() {
 
     const nombre = valor("nombreCuenta");
@@ -504,7 +664,7 @@ function agregarMovimiento() {
     }
 
     if (tipo === "gasto" &&
-        monto > saldoCuenta(cuentaElegida)) {
+        monto > saldoCuenta(cuentaElegida) - reservadoCuenta(cuentaElegida.id)) {
         alert("No tienes saldo suficiente en esta cuenta.");
         return;
     }
