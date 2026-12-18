@@ -386,6 +386,172 @@ function abrir(seccion) {
             hoy.toISOString().slice(0, 10);
     }
     
+    
+    else if (seccion === "deudas") {
+
+        const pendiente = finanzas.deudas.reduce(
+            (t, d) => t + deudaPendiente(d), 0
+        );
+
+        const pagado = finanzas.deudas.reduce(
+            (t, d) => t + d.pagado, 0
+        );
+
+        formulario.innerHTML = `
+
+            <h2>📅 Mis deudas</h2>
+
+            <div class="balance"
+                style="background:#dfe8f2;">
+
+                <p>Total de deudas pendientes</p>
+                <h2>${moneda(pendiente)}</h2>
+                <p>Total pagado: ${moneda(pagado)}</p>
+
+            </div>
+
+            <h3>Registrar deuda</h3>
+
+            <label>Nombre de la deuda</label>
+            <input id="nombreDeuda"
+                placeholder="Ejemplo: ICETEX">
+
+            <label>Tipo de deuda</label>
+            <select id="tipoDeuda">
+                <option>Crédito educativo</option>
+                <option>Préstamo personal</option>
+                <option>Tarjeta de crédito</option>
+                <option>Compra a cuotas</option>
+                <option>Otra deuda</option>
+            </select>
+
+            <label>Monto total de la deuda</label>
+            <input id="montoDeuda"
+                type="number" min="1">
+
+            <label>Dinero abonado anteriormente</label>
+            <input id="pagadoDeuda"
+                type="number" min="0" value="0">
+
+            <label>Valor de la cuota mensual</label>
+            <input id="cuotaDeuda"
+                type="number" min="0" value="0">
+
+            <label>Fecha del próximo pago</label>
+            <input id="fechaDeuda" type="date">
+
+            <button class="boton"
+                onclick="crearDeuda()">
+                + Registrar deuda
+            </button>
+
+            <h3>Mis deudas registradas</h3>
+
+            ${finanzas.deudas.map(d => `
+
+                <div class="registro"
+                    style="background:#e8edf5;">
+
+                    <h3>${seguro(d.nombre)}</h3>
+
+                    <p>${seguro(d.tipo)}</p>
+
+                    <p>Deuda inicial:
+                        ${moneda(d.monto)}</p>
+
+                    <p>Total abonado:
+                        ${moneda(d.pagado)}</p>
+
+                    <p>Saldo pendiente:
+                        <strong>
+                        ${moneda(deudaPendiente(d))}
+                        </strong>
+                    </p>
+
+                    <div class="barra">
+                        <div class="progreso"
+                            style="width:${Math.min(100,
+                            d.pagado / d.monto * 100)}%">
+                        </div>
+                    </div>
+
+                    <p>Progreso:
+                        ${(d.pagado / d.monto *
+                        100).toFixed(2)}%
+                    </p>
+
+                    <p>Cuota mensual:
+                        ${moneda(d.cuota)}</p>
+
+                    <p>Próximo pago:
+                        ${seguro(d.fecha || "Sin fecha")}
+                    </p>
+
+                    ${deudaPendiente(d) > 0 ? `
+
+                        
+                        <p>
+                            <strong>${estadoDeuda(d)}</strong>
+                        </p>
+
+                        <label>Actualizar próxima fecha de pago</label>
+
+                        <input type="date"
+                            id="nuevaFechaDeuda-${d.id}"
+                            value="${seguro(d.fecha || "")}">
+
+                        <button class="boton"
+                            onclick="cambiarFechaDeuda('${d.id}')">
+                            Actualizar fecha
+                        </button>
+
+                        <label>Cuenta desde la que pagarás</label>
+
+                        <select id="cuentaDeuda-${d.id}">
+
+                            <option value="">
+                                Selecciona una cuenta
+                            </option>
+
+                            ${finanzas.cuentas.map(c => `
+                                <option value="${c.id}">
+                                    ${seguro(c.nombre)}
+                                </option>
+                            `).join("")}
+
+                        </select>
+
+                        <label>Valor del abono</label>
+
+                        <input id="abonoDeuda-${d.id}"
+                            type="number" min="1">
+
+                        <button class="boton"
+                            onclick="abonarDeuda('${d.id}')">
+                            Registrar abono
+                        </button>
+
+                    ` : `
+                        <p>✅ Deuda completamente pagada</p>
+                    `}
+
+                    <h4>Historial de pagos</h4>
+
+                    ${(d.pagos || []).slice().reverse()
+                        .map(p => `
+
+                        <p>${seguro(p.fecha)}:
+                            ${moneda(p.monto)}</p>
+
+                    `).join("")}
+
+                </div>
+
+            `).join("")}
+
+        `;
+    }
+
     else if (seccion === "emprendimientos") {
 
         const inversion = finanzas.productos.reduce(
@@ -908,6 +1074,175 @@ function guardarMetaGanancia() {
     finanzas.metaGanancia = meta;
 
     abrir("emprendimientos");
+}
+
+function estadoDeuda(d) {
+
+    if (deudaPendiente(d) <= 0) {
+        return "✅ Deuda pagada";
+    }
+
+    if (!d.fecha) {
+        return "⚪ Sin fecha de pago";
+    }
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    const vencimiento = new Date(
+        d.fecha + "T00:00:00"
+    );
+
+    const dias = Math.round(
+        (vencimiento - hoy) / 86400000
+    );
+
+    if (dias < 0) {
+        return "🔴 Pago vencido hace " +
+            Math.abs(dias) + " días";
+    }
+
+    if (dias === 0) {
+        return "🔴 El pago vence hoy";
+    }
+
+    if (dias <= 7) {
+        return "🟡 Faltan " + dias +
+            " días para el pago";
+    }
+
+    return "🟢 Faltan " + dias +
+        " días para el pago";
+}
+
+function cambiarFechaDeuda(id) {
+
+    const deuda = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!deuda) return;
+
+    const fecha = valor("nuevaFechaDeuda-" + id);
+
+    if (!fecha) {
+        alert("Selecciona una fecha válida.");
+        return;
+    }
+
+    deuda.fecha = fecha;
+
+    abrir("deudas");
+}
+
+function abonarDeuda(id) {
+
+    const deuda = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!deuda) return;
+
+    const cuenta = valor("cuentaDeuda-" + id);
+    const monto = numero("abonoDeuda-" + id);
+
+    if (!cuenta ||
+        !Number.isFinite(monto) || monto <= 0) {
+
+        alert("Selecciona una cuenta e ingresa un abono válido.");
+        return;
+    }
+
+    if (monto > deudaPendiente(deuda)) {
+
+        alert("El abono supera el saldo pendiente de la deuda.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Selecciona una cuenta válida.");
+        return;
+    }
+
+    if (monto > saldoCuenta(cuentaElegida) -
+        reservadoCuenta(cuenta)) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const hoy = new Date();
+
+    const fecha = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    const pagoId = crypto.randomUUID();
+
+    deuda.pagado += monto;
+
+    if (!deuda.pagos) {
+        deuda.pagos = [];
+    }
+
+    deuda.pagos.push({
+        id: pagoId,
+        monto: monto,
+        cuenta: cuenta,
+        fecha: fecha
+    });
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        pagoDeudaId: pagoId,
+        deudaId: deuda.id,
+        tipo: "gasto",
+        cuenta: cuenta,
+        descripcion: "Abono a " + deuda.nombre,
+        categoria: "deudas",
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("deudas");
+}
+
+function crearDeuda() {
+
+    const nombre = valor("nombreDeuda");
+    const tipo = valor("tipoDeuda");
+    const monto = numero("montoDeuda");
+    const pagado = numero("pagadoDeuda");
+    const cuota = numero("cuotaDeuda");
+    const fecha = valor("fechaDeuda");
+
+    if (!nombre ||
+        !Number.isFinite(monto) || monto <= 0 ||
+        !Number.isFinite(pagado) || pagado < 0 ||
+        pagado > monto ||
+        !Number.isFinite(cuota) || cuota < 0) {
+
+        alert("Revisa los datos de la deuda.");
+        return;
+    }
+
+    finanzas.deudas.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        tipo: tipo,
+        monto: monto,
+        pagado: pagado,
+        cuota: cuota,
+        fecha: fecha,
+        pagos: []
+    });
+
+    abrir("deudas");
 }
 
 function crearProducto() {
