@@ -406,6 +406,55 @@ function abrir(seccion) {
                 <p>Ventas: ${moneda(ingresos)}</p>
             </div>
 
+           
+            <div class="registro" style="background:#e3ecdf;">
+
+                <h3>🎯 Meta de ganancias</h3>
+
+                <label>Meta que deseas alcanzar</label>
+
+                <input id="metaGanancia"
+                    type="number"
+                    min="1"
+                    value="${finanzas.metaGanancia || ""}"
+                    placeholder="Ejemplo: 250000">
+
+                <button class="boton"
+                    onclick="guardarMetaGanancia()">
+                    Guardar meta
+                </button>
+
+                <p>Ganancia acumulada:
+                    <strong>${moneda(gananciasTotales())}</strong>
+                </p>
+
+                <p>Meta establecida:
+                    ${moneda(finanzas.metaGanancia || 0)}
+                </p>
+
+                <div class="barra">
+                    <div class="progreso"
+                        style="width:${finanzas.metaGanancia
+                        ? Math.max(0, Math.min(100,
+                        gananciasTotales() /
+                        finanzas.metaGanancia * 100))
+                        : 0}%">
+                    </div>
+                </div>
+
+                <p>Progreso: ${finanzas.metaGanancia
+                    ? (gananciasTotales() /
+                    finanzas.metaGanancia * 100).toFixed(2)
+                    : 0}%</p>
+
+                <p>Dinero faltante:
+                    <strong>${moneda(Math.max(0,
+                    (finanzas.metaGanancia || 0) -
+                    gananciasTotales()))}</strong>
+                </p>
+
+            </div>
+
             <h3>Registrar producto</h3>
 
             <label>Emprendimiento</label>
@@ -460,6 +509,22 @@ function abrir(seccion) {
                 <option>Dúo</option>
                 <option>Trío</option>
                 <option>Personalizada</option>
+            </select>
+            
+            <label>Cuenta donde recibiste el dinero</label>
+
+            <select id="cuentaVenta">
+
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
             </select>
 
             <label>Precio total de la venta</label>
@@ -658,6 +723,20 @@ function abrir(seccion) {
     window.scrollTo(0, 0);
 }
 
+function guardarMetaGanancia() {
+
+    const meta = numero("metaGanancia");
+
+    if (!Number.isFinite(meta) || meta <= 0) {
+        alert("Ingresa una meta de ganancias válida.");
+        return;
+    }
+
+    finanzas.metaGanancia = meta;
+
+    abrir("emprendimientos");
+}
+
 function crearProducto() {
 
     const negocio = valor("negocio");
@@ -692,6 +771,13 @@ function crearProducto() {
 function registrarVenta() {
 
     const tipo = valor("tipoVenta");
+    
+    const cuentaVenta = valor("cuentaVenta");
+
+    if (!finanzas.cuentas.some(c => c.id === cuentaVenta)) {
+        alert("Selecciona una cuenta para recibir el dinero.");
+        return;
+    }
     const ingreso = numero("precioVenta");
     const gastos = numero("gastoVenta");
 
@@ -738,6 +824,23 @@ function registrarVenta() {
     }
 
     const ventaId = crypto.randomUUID();
+    
+    const hoy = new Date();
+
+    const fechaVenta = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        ventaId: ventaId,
+        tipo: "ingreso",
+        cuenta: cuentaVenta,
+        descripcion: "Venta de emprendimiento",
+        categoria: "emprendimientos",
+        valor: ingreso,
+        fecha: fechaVenta
+    });
 
     vendidos.forEach(s => {
 
