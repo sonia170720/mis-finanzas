@@ -401,9 +401,24 @@ function abrir(seccion) {
 
             <div class="balance">
                 <p>Ganancias sobre lo vendido</p>
-                <h2>${moneda(gananciasTotales())}</h2>
+                <h2>${moneda(gananciaNetaNegocio())}</h2>
                 <p>Inversión: ${moneda(inversion)}</p>
                 <p>Ventas: ${moneda(ingresos)}</p>
+                
+                <p>Gastos generales:
+                    ${moneda(gastosGeneralesNegocio())}
+                </p>
+
+                <p>Dinero recuperado de la inversión:
+                    ${moneda(Math.min(inversion,
+                    dineroRecuperadoNegocio()))}
+                </p>
+
+                <p>Inversión pendiente por recuperar:
+                    ${moneda(Math.max(0, inversion -
+                    dineroRecuperadoNegocio()))}
+                </p>
+
             </div>
 
            
@@ -425,7 +440,7 @@ function abrir(seccion) {
                 </button>
 
                 <p>Ganancia acumulada:
-                    <strong>${moneda(gananciasTotales())}</strong>
+                    <strong>${moneda(gananciaNetaNegocio())}</strong>
                 </p>
 
                 <p>Meta establecida:
@@ -436,21 +451,21 @@ function abrir(seccion) {
                     <div class="progreso"
                         style="width:${finanzas.metaGanancia
                         ? Math.max(0, Math.min(100,
-                        gananciasTotales() /
+                        gananciaNetaNegocio() /
                         finanzas.metaGanancia * 100))
                         : 0}%">
                     </div>
                 </div>
 
                 <p>Progreso: ${finanzas.metaGanancia
-                    ? (gananciasTotales() /
+                    ? (gananciaNetaNegocio() /
                     finanzas.metaGanancia * 100).toFixed(2)
                     : 0}%</p>
 
                 <p>Dinero faltante:
                     <strong>${moneda(Math.max(0,
                     (finanzas.metaGanancia || 0) -
-                    gananciasTotales()))}</strong>
+                    gananciaNetaNegocio()))}</strong>
                 </p>
 
             </div>
@@ -540,6 +555,67 @@ function abrir(seccion) {
                 Guardar venta
             </button>
 
+            
+            <h3>💰 Inversiones y gastos</h3>
+
+            <label>Emprendimiento</label>
+            <input id="negocioGasto"
+                placeholder="Ejemplo: Diletto">
+
+            <label>Tipo de desembolso</label>
+            <select id="tipoGastoNegocio">
+                <option value="inversion">
+                    Inversión en inventario
+                </option>
+                <option value="gasto">
+                    Gasto adicional
+                </option>
+            </select>
+
+            <label>Descripción</label>
+            <input id="descripcionGastoNegocio"
+                placeholder="Ejemplo: Transporte o compra de alfajores">
+
+            <label>Valor pagado</label>
+            <input id="montoGastoNegocio"
+                type="number" min="1">
+
+            <label>Cuenta desde la que pagaste</label>
+            <select id="cuentaGastoNegocio">
+
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <button class="boton"
+                onclick="registrarGastoNegocio()">
+                Guardar desembolso
+            </button>
+
+            <h3>Historial de inversiones y gastos</h3>
+
+            ${(finanzas.gastosNegocio || [])
+                .slice().reverse().map(g => `
+
+                <div class="registro">
+                    <strong>${seguro(g.negocio)}</strong>
+                    <p>${g.tipo === "inversion"
+                        ? "Inversión" : "Gasto adicional"}</p>
+                    <p>${seguro(g.descripcion)}</p>
+                    <p>Valor: ${moneda(g.monto)}</p>
+                    <small>${seguro(g.fecha)}</small>
+                </div>
+
+            `).join("")}
+
             <h3>Inventario disponible</h3>
 
             ${finanzas.productos.map(p => `
@@ -613,7 +689,7 @@ function abrir(seccion) {
 
             ${finanzas.ahorros.map(a => `
                 <div class="registro">
-                    <h3>🐷 ${seguro(a.nombre)}</h3>
+                    <h3>;) ${seguro(a.nombre)}</h3>
 
                     <h2>${moneda(a.acumulado)}</h2>
 
@@ -721,6 +797,102 @@ function abrir(seccion) {
     }
 
     window.scrollTo(0, 0);
+}
+
+
+function gastosGeneralesNegocio() {
+
+    return (finanzas.gastosNegocio || [])
+        .filter(g => g.tipo === "gasto")
+        .reduce((total, g) => total + g.monto, 0);
+}
+
+function gananciaNetaNegocio() {
+
+    return gananciaNetaNegocio() -
+        gastosGeneralesNegocio();
+}
+
+function dineroRecuperadoNegocio() {
+
+    const ventas = finanzas.ventas.reduce(
+        (total, v) => total + v.ingreso, 0
+    );
+
+    const gastosVentas = finanzas.ventas.reduce(
+        (total, v) => total + v.gastos, 0
+    );
+
+    return Math.max(0, ventas -
+        gastosVentas - gastosGeneralesNegocio());
+}
+
+function registrarGastoNegocio() {
+
+    const negocio = valor("negocioGasto");
+    const tipo = valor("tipoGastoNegocio");
+    const descripcion = valor("descripcionGastoNegocio");
+    const monto = numero("montoGastoNegocio");
+    const cuenta = valor("cuentaGastoNegocio");
+
+    if (!negocio || !descripcion || !cuenta ||
+        !Number.isFinite(monto) || monto <= 0) {
+
+        alert("Completa correctamente todos los datos.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Selecciona una cuenta válida.");
+        return;
+    }
+
+    if (monto > saldoCuenta(cuentaElegida) -
+        reservadoCuenta(cuenta)) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const hoy = new Date();
+
+    const fecha = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    const id = crypto.randomUUID();
+
+    if (!finanzas.gastosNegocio) {
+        finanzas.gastosNegocio = [];
+    }
+
+    finanzas.gastosNegocio.push({
+        id: id,
+        negocio: negocio,
+        tipo: tipo,
+        descripcion: descripcion,
+        monto: monto,
+        cuenta: cuenta,
+        fecha: fecha
+    });
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        gastoNegocioId: id,
+        tipo: "gasto",
+        cuenta: cuenta,
+        descripcion: negocio + " - " + descripcion,
+        categoria: "emprendimientos",
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("emprendimientos");
 }
 
 function guardarMetaGanancia() {
