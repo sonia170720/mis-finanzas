@@ -807,12 +807,13 @@ function gastosGeneralesNegocio() {
         .reduce((total, g) => total + g.monto, 0);
 }
 
+
 function gananciaNetaNegocio() {
 
-    return gananciaNetaNegocio() -
+    return gananciasTotales() -
         gastosGeneralesNegocio();
 }
-
+  
 function dineroRecuperadoNegocio() {
 
     const ventas = finanzas.ventas.reduce(
