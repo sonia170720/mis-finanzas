@@ -9,7 +9,7 @@
 * { box-sizing: border-box; }
 
 body {
-    margin: 0;
+    : 0;
     font-family: Arial, sans-serif;
     background: #fcfaf7;
     color: #51465d;
@@ -206,7 +206,7 @@ footer {
 
         <button class="tarjeta amarillo"
             onclick="abrir('ahorros')">
-            <span>🐷</span>
+            <span>🪙</span>
             <h3>Mis ahorros</h3>
             <p>Alcanza tus metas.</p>
         </button>
@@ -224,6 +224,10 @@ footer {
             <h3>Mis deudas</h3>
             <p>Organiza tus pagos.</p>
         </button>
+        <button class="boton"
+    onclick="abrir('transferencias')">
+    🔄 Transferencias
+</button>
 
         <button class="tarjeta beige"
             onclick="abrir('movimientos')">
@@ -372,8 +376,36 @@ function abrir(seccion) {
                 <div class="registro">
                     <strong>${seguro(m.descripcion)}</strong>
                     <p>${seguro(m.categoria)}</p>
-                    <p>${m.tipo === "gasto" ? "-" : "+"}
-                    ${moneda(m.valor)}</p>
+                    
+<p style="color:${m.tipo === "transferencia"
+    ? "#496e9b"
+    : m.tipo === "gasto"
+    ? "#b45353"
+    : "#467553"};">
+
+    ${m.tipo === "transferencia"
+        ? "🔄 Transferencia"
+        : m.tipo === "gasto"
+        ? "−"
+        : "+"}
+
+    ${moneda(m.valor)}
+</p>
+
+${m.tipo === "transferencia" ? `
+    <p>
+        Desde: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.cuenta
+        )?.nombre || "Cuenta de origen")}
+    </p>
+
+    <p>
+        Hacia: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.destino
+        )?.nombre || "Cuenta de destino")}
+    </p>
+` : ""}
+
                     <small>${seguro(m.fecha)}</small>
                 </div>
             `).join("")}
@@ -387,6 +419,155 @@ function abrir(seccion) {
     }
     
     
+    else if (seccion === "transferencias") {
+
+        formulario.innerHTML = `
+
+            <h2>🔄 Transferencias entre cuentas</h2>
+
+            <label>Cuenta de origen</label>
+
+            <select id="origenTransferencia">
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)} -
+                        ${moneda(saldoCuenta(c) -
+                        reservadoCuenta(c.id))}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <label>Cuenta de destino</label>
+
+            <select id="destinoTransferencia">
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <label>Monto de la transferencia</label>
+
+            <input id="montoTransferencia"
+                type="number" min="1"
+                placeholder="Ejemplo: 600000"
+                oninput="resumenTransferencia()">
+
+            <label>¿Aplica el 4x1000?</label>
+
+            <select id="impuestoTransferencia"
+                onchange="resumenTransferencia()">
+
+                <option value="no">No</option>
+                <option value="si">Sí</option>
+
+            </select>
+
+            <label>Comisiones adicionales</label>
+
+            <input id="comisionTransferencia"
+                type="number" min="0" value="0"
+                oninput="resumenTransferencia()">
+
+            <label>Descripción (opcional)</label>
+
+            <input id="descripcionTransferencia"
+                placeholder="Ejemplo: Pasar dinero a Nequi">
+
+            <label>Fecha de la transferencia</label>
+
+            <input id="fechaTransferencia"
+                type="date">
+
+            <div class="registro"
+                style="background:#e9e1f0;">
+
+                <h3>Resumen de la transferencia</h3>
+
+                <p>Valor transferido:
+                    <strong id="resumenMonto">$0</strong>
+                </p>
+
+                <p>4x1000:
+                    <strong id="resumenImpuesto">$0</strong>
+                </p>
+
+                <p>Comisiones:
+                    <strong id="resumenComision">$0</strong>
+                </p>
+
+                <p>Total descontado:</p>
+
+                <h2 id="resumenTotal">$0</h2>
+
+                <p>Dinero recibido:
+                    <strong id="resumenRecibido">$0</strong>
+                </p>
+
+            </div>
+
+            <button class="boton"
+                onclick="registrarTransferencia()">
+                Registrar transferencia
+            </button>
+
+            <h3>Historial de transferencias</h3>
+
+            ${finanzas.movimientos
+                .filter(m => m.tipo === "transferencia")
+                .slice().reverse().map(m => `
+
+                <div class="registro">
+
+                    <strong>
+                        ${seguro(finanzas.cuentas.find(
+                            c => c.id === m.cuenta
+                        )?.nombre || "Cuenta de origen")}
+
+                        →
+
+                        ${seguro(finanzas.cuentas.find(
+                            c => c.id === m.destino
+                        )?.nombre || "Cuenta de destino")}
+                    </strong>
+
+                    <p>Monto: ${moneda(m.valor)}</p>
+
+                    <p>4x1000:
+                        ${moneda(m.impuesto || 0)}</p>
+
+                    <p>Comisiones:
+                        ${moneda(m.comision || 0)}</p>
+
+                    <p>${seguro(m.descripcion || "")}</p>
+
+                    <small>${seguro(m.fecha)}</small>
+
+                </div>
+
+            `).join("")}
+
+        `;
+
+        const hoy = new Date();
+
+        document.getElementById("fechaTransferencia").value =
+            new Date(hoy.getTime() -
+            hoy.getTimezoneOffset() * 60000)
+            .toISOString().slice(0, 10);
+    }
+
     else if (seccion === "deudas") {
 
         const pendiente = finanzas.deudas.reduce(
@@ -1074,6 +1255,140 @@ function guardarMetaGanancia() {
     finanzas.metaGanancia = meta;
 
     abrir("emprendimientos");
+}
+
+function resumenTransferencia() {
+
+    const monto = Math.max(
+        0, numero("montoTransferencia") || 0
+    );
+
+    const comision = Math.max(
+        0, numero("comisionTransferencia") || 0
+    );
+
+    const impuesto =
+        valor("impuestoTransferencia") === "si"
+        ? calcular4x1000(monto)
+        : 0;
+
+    document.getElementById("resumenMonto")
+        .textContent = moneda(monto);
+
+    document.getElementById("resumenImpuesto")
+        .textContent = moneda(impuesto);
+
+    document.getElementById("resumenComision")
+        .textContent = moneda(comision);
+
+    document.getElementById("resumenTotal")
+        .textContent = moneda(monto + impuesto + comision);
+
+    document.getElementById("resumenRecibido")
+        .textContent = moneda(monto);
+}
+
+function registrarTransferencia() {
+
+    const origen = valor("origenTransferencia");
+    const destino = valor("destinoTransferencia");
+    const monto = numero("montoTransferencia");
+    const comision = numero("comisionTransferencia");
+    const fecha = valor("fechaTransferencia");
+
+    const descripcion =
+        valor("descripcionTransferencia") ||
+        "Transferencia entre cuentas";
+
+    if (!origen || !destino || origen === destino) {
+
+        alert("Selecciona dos cuentas diferentes.");
+        return;
+    }
+
+    if (!Number.isFinite(monto) || monto <= 0 ||
+        !Number.isFinite(comision) || comision < 0 ||
+        !fecha) {
+
+        alert("Revisa los datos de la transferencia.");
+        return;
+    }
+
+    const cuentaOrigen = finanzas.cuentas.find(
+        c => c.id === origen
+    );
+
+    const cuentaDestino = finanzas.cuentas.find(
+        c => c.id === destino
+    );
+
+    if (!cuentaOrigen || !cuentaDestino) {
+
+        alert("Selecciona cuentas válidas.");
+        return;
+    }
+
+    const impuesto =
+        valor("impuestoTransferencia") === "si"
+        ? calcular4x1000(monto)
+        : 0;
+
+    const total = monto + impuesto + comision;
+
+    const disponible = saldoCuenta(cuentaOrigen) -
+        reservadoCuenta(origen);
+
+    if (total > disponible) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const transferenciaId = crypto.randomUUID();
+
+    finanzas.movimientos.push({
+        id: transferenciaId,
+        tipo: "transferencia",
+        cuenta: origen,
+        destino: destino,
+        descripcion: descripcion,
+        categoria: "transferencias",
+        valor: monto,
+        impuesto: impuesto,
+        comision: comision,
+        fecha: fecha
+    });
+
+    if (impuesto > 0) {
+
+        finanzas.movimientos.push({
+            id: crypto.randomUUID(),
+            transferenciaId: transferenciaId,
+            tipo: "gasto",
+            cuenta: origen,
+            descripcion: "Impuesto 4x1000",
+            categoria: "impuestos",
+            valor: impuesto,
+            fecha: fecha
+        });
+    }
+
+    if (comision > 0) {
+
+        finanzas.movimientos.push({
+            id: crypto.randomUUID(),
+            transferenciaId: transferenciaId,
+            tipo: "gasto",
+            cuenta: origen,
+            descripcion: "Comisión por transferencia",
+            categoria: "comisiones bancarias",
+            valor: comision,
+            fecha: fecha
+        });
+    }
+
+    actualizar();
+    abrir("transferencias");
 }
 
 function estadoDeuda(d) {
