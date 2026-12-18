@@ -6,73 +6,153 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mis Finanzas</title>
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
+
 body {
     margin: 0;
     font-family: Arial, sans-serif;
     background: #fcfaf7;
     color: #51465d;
 }
+
 header {
-    padding: 25px;
+    padding: 24px;
     background: #e8ddef;
     text-align: center;
 }
-header h1 {
-    margin: 0;
-}
+
+header h1 { margin: 0; }
+
 main {
     max-width: 900px;
     margin: auto;
     padding: 20px;
 }
+
 .balance {
     background: #e8ddef;
     border-radius: 22px;
     padding: 25px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
+
 .balance h2 {
     font-size: 36px;
     margin: 12px 0;
 }
+
 .resumen {
     display: flex;
     justify-content: space-between;
     gap: 15px;
 }
+
 .modulos {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 15px;
 }
+
 .tarjeta {
-    padding: 22px;
+    padding: 20px;
     border-radius: 20px;
     min-height: 140px;
+    cursor: pointer;
+    border: none;
+    text-align: left;
+    color: inherit;
+    font: inherit;
 }
-.tarjeta span {
-    font-size: 28px;
+
+.tarjeta:hover {
+    filter: brightness(0.97);
 }
-.tarjeta h3 {
-    margin: 12px 0 8px;
-}
+
+.tarjeta span { font-size: 28px; }
+
 .verde { background: #e2ebdf; }
 .rosa { background: #f5e1e4; }
 .amarillo { background: #f6ebd3; }
 .lila { background: #e8dff2; }
 .azul { background: #e2eaf4; }
 .beige { background: #f3e5dc; }
+
+.panel {
+    background: white;
+    border-radius: 20px;
+    padding: 22px;
+    margin-top: 20px;
+}
+
+label {
+    display: block;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd5e4;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fcfafc;
+    color: #51465d;
+}
+
+.boton {
+    background: #806594;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 13px;
+    width: 100%;
+    margin-top: 16px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.registro {
+    background: #f7f4f9;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.barra {
+    height: 10px;
+    background: #eee8f2;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progreso {
+    height: 100%;
+    background: #a6bfa2;
+}
+
+.aviso {
+    background: #f6ebd3;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
 footer {
     text-align: center;
     padding: 25px;
     font-size: 13px;
-    color: #887b91;
+}
+
+@media (max-width: 400px) {
+    main { padding: 12px; }
+    .tarjeta { padding: 14px; }
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -81,68 +161,402 @@ footer {
 </header>
 
 <main>
+
+<div id="inicio">
+
     <h2>¡Hola, Sonia!</h2>
     <p>Bienvenida a tu espacio financiero.</p>
 
+    <p class="aviso">
+        Modo de prueba. Usa datos ficticios.
+        Los registros se borran al recargar.
+    </p>
+
     <section class="balance">
         <p>Balance disponible</p>
-        <h2>$0</h2>
+        <h2 id="balance">$0</h2>
+
         <div class="resumen">
             <div>
                 <p>Ingresos</p>
-                <strong>$0</strong>
+                <strong id="ingresos">$0</strong>
             </div>
             <div>
                 <p>Gastos</p>
-                <strong>$0</strong>
+                <strong id="gastos">$0</strong>
             </div>
         </div>
     </section>
 
     <section class="modulos">
 
-        <div class="tarjeta verde">
+        <button class="tarjeta verde"
+            onclick="abrir('cuentas')">
             <span>👛</span>
             <h3>Mis cuentas</h3>
             <p>Administra tu dinero.</p>
-        </div>
+        </button>
 
-        <div class="tarjeta rosa">
+        <button class="tarjeta rosa"
+            onclick="abrir('presupuestos')">
             <span>📊</span>
             <h3>Presupuestos</h3>
             <p>Organiza tus gastos.</p>
-        </div>
+        </button>
 
-        <div class="tarjeta amarillo">
+        <button class="tarjeta amarillo"
+            onclick="abrir('ahorros')">
             <span>🐷</span>
             <h3>Mis ahorros</h3>
             <p>Alcanza tus metas.</p>
-        </div>
+        </button>
 
-        <div class="tarjeta lila">
+        <button class="tarjeta lila"
+            onclick="abrir('emprendimientos')">
             <span>🛍️</span>
             <h3>Emprendimientos</h3>
             <p>Controla ventas y ganancias.</p>
-        </div>
+        </button>
 
-        <div class="tarjeta azul">
+        <button class="tarjeta azul"
+            onclick="abrir('deudas')">
             <span>📅</span>
             <h3>Mis deudas</h3>
             <p>Organiza tus pagos.</p>
-        </div>
+        </button>
 
-        <div class="tarjeta beige">
+        <button class="tarjeta beige"
+            onclick="abrir('movimientos')">
             <span>🧾</span>
             <h3>Movimientos</h3>
             <p>Consulta ingresos y gastos.</p>
-        </div>
+        </button>
 
     </section>
+
+    <button class="boton"
+        onclick="abrir('movimientos')">
+        + Registrar movimiento
+    </button>
+
+</div>
+
+<section id="contenido" class="panel" hidden>
+
+    <button class="boton" onclick="volver()">
+        ← Volver al inicio
+    </button>
+
+    <div id="formulario"></div>
+
+</section>
+
 </main>
 
-<footer>
-    Mis Finanzas · Mi espacio financiero personal
-</footer>
+<footer>Mis Finanzas · Mi espacio financiero personal</footer>
+
+<script src="app.js"></script>
+
+<script>
+
+const formulario = document.getElementById("formulario");
+
+function actualizar() {
+    document.getElementById("balance").textContent =
+        moneda(balanceDisponible());
+
+    document.getElementById("ingresos").textContent =
+        moneda(totalIngresos());
+
+    document.getElementById("gastos").textContent =
+        moneda(totalGastos());
+}
+
+function volver() {
+    document.getElementById("inicio").hidden = false;
+    document.getElementById("contenido").hidden = true;
+    actualizar();
+}
+
+function valor(id) {
+    return document.getElementById(id).value.trim();
+}
+
+function numero(id) {
+    return Number(valor(id));
+}
+
+function seguro(texto) {
+    const div = document.createElement("div");
+    div.textContent = String(texto);
+    return div.innerHTML;
+}
+
+function abrir(seccion) {
+
+    document.getElementById("inicio").hidden = true;
+    document.getElementById("contenido").hidden = false;
+
+    if (seccion === "cuentas") {
+
+        formulario.innerHTML = `
+            <h2>👛 Mis cuentas</h2>
+
+            <label>Nombre de la cuenta</label>
+            <input id="nombreCuenta"
+                placeholder="Ejemplo: Nequi">
+
+            <label>Saldo inicial</label>
+            <input id="saldoInicial"
+                type="number" min="0" placeholder="0">
+
+            <button class="boton" onclick="agregarCuenta()">
+                + Agregar cuenta
+            </button>
+
+            <h3>Mis cuentas registradas</h3>
+
+            ${finanzas.cuentas.map(c => `
+                <div class="registro">
+                    <strong>${seguro(c.nombre)}</strong>
+                    <p>${moneda(saldoCuenta(c))}</p>
+                </div>
+            `).join("")}
+        `;
+    }
+
+    else if (seccion === "movimientos") {
+
+        formulario.innerHTML = `
+            <h2>🧾 Movimientos</h2>
+
+            <label>Tipo de movimiento</label>
+            <select id="tipo">
+                <option value="ingreso">Ingreso</option>
+                <option value="gasto">Gasto</option>
+            </select>
+
+            <label>Cuenta</label>
+            <select id="cuenta">
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+            </select>
+
+            <label>Descripción</label>
+            <input id="descripcion"
+                placeholder="Ejemplo: Almuerzo">
+
+            <label>Categoría</label>
+            <input id="categoria"
+                placeholder="Ejemplo: Alimentación">
+
+            <label>Valor</label>
+            <input id="monto" type="number" min="1">
+
+            <label>Fecha</label>
+            <input id="fecha" type="date">
+
+            <button class="boton"
+                onclick="agregarMovimiento()">
+                Guardar movimiento
+            </button>
+
+            <h3>Historial</h3>
+
+            ${finanzas.movimientos.slice().reverse().map(m => `
+                <div class="registro">
+                    <strong>${seguro(m.descripcion)}</strong>
+                    <p>${seguro(m.categoria)}</p>
+                    <p>${m.tipo === "gasto" ? "-" : "+"}
+                    ${moneda(m.valor)}</p>
+                    <small>${seguro(m.fecha)}</small>
+                </div>
+            `).join("")}
+        `;
+
+        const hoy = new Date();
+        hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+
+        document.getElementById("fecha").value =
+            hoy.toISOString().slice(0, 10);
+    }
+
+    else if (seccion === "presupuestos") {
+
+        formulario.innerHTML = `
+            <h2>📊 Mis presupuestos</h2>
+
+            <label>Categoría</label>
+            <input id="nombrePresupuesto"
+                placeholder="Ejemplo: Alimentación">
+
+            <label>Presupuesto asignado</label>
+            <input id="montoPresupuesto"
+                type="number" min="1">
+
+            <label>Mes</label>
+            <input id="mesPresupuesto" type="month">
+
+            <button class="boton"
+                onclick="agregarPresupuesto()">
+                + Crear presupuesto
+            </button>
+
+            <h3>Mis presupuestos registrados</h3>
+
+            ${finanzas.presupuestos.map(p => {
+
+                const restante = presupuestoRestante(p);
+                const gastado = p.monto - restante;
+                const porcentaje = Math.min(
+                    100, Math.max(0, gastado / p.monto * 100)
+                );
+
+                return `
+                    <div class="registro">
+                        <strong>${seguro(p.categoria)}</strong>
+                        <p>Mes: ${seguro(p.mes)}</p>
+                        <p>Asignado: ${moneda(p.monto)}</p>
+                        <p>Gastado: ${moneda(gastado)}</p>
+                        <p>Disponible: ${moneda(restante)}</p>
+
+                        <div class="barra">
+                            <div class="progreso"
+                                style="width:${porcentaje}%">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("")}
+        `;
+
+        const hoy = new Date();
+        hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+
+        document.getElementById("mesPresupuesto").value =
+            hoy.toISOString().slice(0, 7);
+    }
+
+    else {
+
+        const nombres = {
+            ahorros: "🐷 Mis ahorros",
+            emprendimientos: "🛍️ Emprendimientos",
+            deudas: "📅 Mis deudas"
+        };
+
+        formulario.innerHTML = `
+            <h2>${nombres[seccion]}</h2>
+            <p>Este apartado estará disponible
+            en la siguiente etapa.</p>
+        `;
+    }
+
+    window.scrollTo(0, 0);
+}
+
+function agregarCuenta() {
+
+    const nombre = valor("nombreCuenta");
+    const saldo = numero("saldoInicial");
+
+    if (!nombre || !valor("saldoInicial") ||
+        !Number.isFinite(saldo) || saldo < 0) {
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    finanzas.cuentas.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        saldoInicial: saldo
+    });
+
+    actualizar();
+    abrir("cuentas");
+}
+
+function agregarMovimiento() {
+
+    const monto = numero("monto");
+    const cuenta = valor("cuenta");
+    const tipo = valor("tipo");
+    const descripcion = valor("descripcion");
+    const categoria = valor("categoria").toLowerCase();
+    const fecha = valor("fecha");
+
+    if (!Number.isFinite(monto) || monto <= 0 ||
+        !cuenta || !descripcion || !categoria || !fecha) {
+        alert("Completa todos los datos del movimiento.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Primero debes crear una cuenta.");
+        return;
+    }
+
+    if (tipo === "gasto" &&
+        monto > saldoCuenta(cuentaElegida)) {
+        alert("No tienes saldo suficiente en esta cuenta.");
+        return;
+    }
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        tipo: tipo,
+        cuenta: cuenta,
+        descripcion: descripcion,
+        categoria: categoria,
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("movimientos");
+}
+
+function agregarPresupuesto() {
+
+    const categoria =
+        valor("nombrePresupuesto").toLowerCase();
+
+    const monto = numero("montoPresupuesto");
+    const mes = valor("mesPresupuesto");
+
+    if (!categoria || !Number.isFinite(monto) ||
+        monto <= 0 || !mes) {
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    if (finanzas.presupuestos.some(
+        p => p.categoria === categoria && p.mes === mes
+    )) {
+        alert("Ya existe un presupuesto para esa categoría y mes.");
+        return;
+    }
+
+    finanzas.presupuestos.push({
+        id: crypto.randomUUID(),
+        categoria: categoria,
+        monto: monto,
+        mes: mes
+    });
+
+    abrir("presupuestos");
+}
+
+actualizar();
+
+</script>
 
 </body>
 </html>
