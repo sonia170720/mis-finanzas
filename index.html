@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Finanzas</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #fcfaf7;
+    color: #51465d;
+}
+header {
+    padding: 25px;
+    background: #e8ddef;
+    text-align: center;
+}
+header h1 {
+    margin: 0;
+}
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+.balance {
+    background: #e8ddef;
+    border-radius: 22px;
+    padding: 25px;
+    margin-bottom: 25px;
+}
+.balance h2 {
+    font-size: 36px;
+    margin: 12px 0;
+}
+.resumen {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+}
+.modulos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+.tarjeta {
+    padding: 22px;
+    border-radius: 20px;
+    min-height: 140px;
+}
+.tarjeta span {
+    font-size: 28px;
+}
+.tarjeta h3 {
+    margin: 12px 0 8px;
+}
+.verde { background: #e2ebdf; }
+.rosa { background: #f5e1e4; }
+.amarillo { background: #f6ebd3; }
+.lila { background: #e8dff2; }
+.azul { background: #e2eaf4; }
+.beige { background: #f3e5dc; }
+footer {
+    text-align: center;
+    padding: 25px;
+    font-size: 13px;
+    color: #887b91;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Mis Finanzas ♡</h1>
+    <p>Organiza tu dinero, construye tus metas.</p>
+</header>
+
+<main>
+    <h2>¡Hola, Sonia!</h2>
+    <p>Bienvenida a tu espacio financiero.</p>
+
+    <section class="balance">
+        <p>Balance disponible</p>
+        <h2>$0</h2>
+        <div class="resumen">
+            <div>
+                <p>Ingresos</p>
+                <strong>$0</strong>
+            </div>
+            <div>
+                <p>Gastos</p>
+                <strong>$0</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="modulos">
+
+        <div class="tarjeta verde">
+            <span>👛</span>
+            <h3>Mis cuentas</h3>
+            <p>Administra tu dinero.</p>
+        </div>
+
+        <div class="tarjeta rosa">
+            <span>📊</span>
+            <h3>Presupuestos</h3>
+            <p>Organiza tus gastos.</p>
+        </div>
+
+        <div class="tarjeta amarillo">
+            <span>🐷</span>
+            <h3>Mis ahorros</h3>
+            <p>Alcanza tus metas.</p>
+        </div>
+
+        <div class="tarjeta lila">
+            <span>🛍️</span>
+            <h3>Emprendimientos</h3>
+            <p>Controla ventas y ganancias.</p>
+        </div>
+
+        <div class="tarjeta azul">
+            <span>📅</span>
+            <h3>Mis deudas</h3>
+            <p>Organiza tus pagos.</p>
+        </div>
+
+        <div class="tarjeta beige">
+            <span>🧾</span>
+            <h3>Movimientos</h3>
+            <p>Consulta ingresos y gastos.</p>
+        </div>
+
+    </section>
+</main>
+
+<footer>
+    Mis Finanzas · Mi espacio financiero personal
+</footer>
+
+</body>
+</html>
