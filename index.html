@@ -385,8 +385,127 @@ function abrir(seccion) {
         document.getElementById("fecha").value =
             hoy.toISOString().slice(0, 10);
     }
-
     
+    else if (seccion === "emprendimientos") {
+
+        const inversion = finanzas.productos.reduce(
+            (t, p) => t + p.costo * p.cantidadInicial, 0
+        );
+
+        const ingresos = finanzas.ventas.reduce(
+            (t, v) => t + v.ingreso, 0
+        );
+
+        formulario.innerHTML = `
+            <h2>🛍️ Mis emprendimientos</h2>
+
+            <div class="balance">
+                <p>Ganancias sobre lo vendido</p>
+                <h2>${moneda(gananciasTotales())}</h2>
+                <p>Inversión: ${moneda(inversion)}</p>
+                <p>Ventas: ${moneda(ingresos)}</p>
+            </div>
+
+            <h3>Registrar producto</h3>
+
+            <label>Emprendimiento</label>
+            <input id="negocio"
+                placeholder="Ejemplo: Diletto">
+
+            <label>Producto o sabor</label>
+            <input id="productoNombre"
+                placeholder="Ejemplo: Red Velvet">
+
+            <label>Cantidad inicial</label>
+            <input id="productoCantidad"
+                type="number" min="1">
+
+            <label>Costo por unidad</label>
+            <input id="productoCosto"
+                type="number" min="0">
+
+            <label>Precio individual</label>
+            <input id="precioIndividual"
+                type="number" min="1">
+
+            <button class="boton"
+                onclick="crearProducto()">
+                + Agregar producto
+            </button>
+
+            <h3>Registrar venta</h3>
+
+            <label>Selecciona las cantidades por sabor</label>
+
+            ${finanzas.productos.map(p => `
+                <div class="registro">
+                    <strong>${seguro(p.negocio)} -
+                    ${seguro(p.nombre)}</strong>
+                    <p>Disponibles:
+                    ${inventarioDisponible(p)}</p>
+                    <p>Precio individual:
+                    ${moneda(p.precio)}</p>
+
+                    <input type="number"
+                        id="venta-${p.id}"
+                        min="0"
+                        max="${inventarioDisponible(p)}"
+                        value="0">
+                </div>
+            `).join("")}
+
+            <label>Tipo de venta</label>
+            <select id="tipoVenta">
+                <option>Individual</option>
+                <option>Dúo</option>
+                <option>Trío</option>
+                <option>Personalizada</option>
+            </select>
+
+            <label>Precio total de la venta</label>
+            <input id="precioVenta"
+                type="number" min="1">
+
+            <label>Gastos adicionales de esta venta</label>
+            <input id="gastoVenta"
+                type="number" min="0" value="0">
+
+            <button class="boton"
+                onclick="registrarVenta()">
+                Guardar venta
+            </button>
+
+            <h3>Inventario disponible</h3>
+
+            ${finanzas.productos.map(p => `
+                <div class="registro">
+                    <strong>${seguro(p.negocio)} -
+                    ${seguro(p.nombre)}</strong>
+                    <p>Disponibles:
+                    ${inventarioDisponible(p)}
+                    de ${p.cantidadInicial}</p>
+                    <p>Costo unitario:
+                    ${moneda(p.costo)}</p>
+                </div>
+            `).join("")}
+
+            <h3>Historial de ventas</h3>
+
+            ${finanzas.ventas.slice().reverse().map(v => `
+                <div class="registro">
+                    <strong>${seguro(v.nombre)}</strong>
+                    <p>Tipo: ${seguro(v.tipo)}</p>
+                    <p>Unidades: ${v.cantidad}</p>
+                    <p>Ingreso: ${moneda(v.ingreso)}</p>
+                    <p>Costo: ${moneda(v.costo)}</p>
+                    <p>Ganancia:
+                    ${moneda(gananciaVenta(v))}</p>
+                    <small>${seguro(v.fecha)}</small>
+                </div>
+            `).join("")}
+        `;
+    }
+
     else if (seccion === "ahorros") {
 
         const total = finanzas.ahorros.reduce(
@@ -537,6 +656,109 @@ function abrir(seccion) {
     }
 
     window.scrollTo(0, 0);
+}
+
+function crearProducto() {
+
+    const negocio = valor("negocio");
+    const nombre = valor("productoNombre");
+    const cantidad = numero("productoCantidad");
+    const costo = numero("productoCosto");
+    const precio = numero("precioIndividual");
+
+    if (!negocio || !nombre ||
+        !Number.isInteger(cantidad) ||
+        cantidad <= 0 ||
+        !valor("productoCosto") ||
+        !Number.isFinite(costo) || costo < 0 ||
+        !Number.isFinite(precio) || precio <= 0) {
+
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    finanzas.productos.push({
+        id: crypto.randomUUID(),
+        negocio: negocio,
+        nombre: nombre,
+        cantidadInicial: cantidad,
+        costo: costo,
+        precio: precio
+    });
+
+    abrir("emprendimientos");
+}
+
+function registrarVenta() {
+
+    const tipo = valor("tipoVenta");
+    const ingreso = numero("precioVenta");
+    const gastos = numero("gastoVenta");
+
+    const seleccion = finanzas.productos.map(p => ({
+        producto: p,
+        cantidad: numero("venta-" + p.id)
+    }));
+
+    if (seleccion.some(s =>
+        !Number.isInteger(s.cantidad) ||
+        s.cantidad < 0 ||
+        s.cantidad > inventarioDisponible(s.producto)
+    )) {
+        alert("Revisa las cantidades y el inventario.");
+        return;
+    }
+
+    const vendidos = seleccion.filter(
+        s => s.cantidad > 0
+    );
+
+    const unidades = vendidos.reduce(
+        (t, s) => t + s.cantidad, 0
+    );
+
+    if (unidades === 0 ||
+        !Number.isFinite(ingreso) || ingreso <= 0 ||
+        !Number.isFinite(gastos) || gastos < 0) {
+        alert("Completa correctamente la venta.");
+        return;
+    }
+
+    const cantidades = {
+        "Individual": 1,
+        "Dúo": 2,
+        "Trío": 3
+    };
+
+    if (cantidades[tipo] &&
+        unidades !== cantidades[tipo]) {
+
+        alert("La cantidad no coincide con el tipo de venta.");
+        return;
+    }
+
+    const ventaId = crypto.randomUUID();
+
+    vendidos.forEach(s => {
+
+        const proporcion = s.cantidad / unidades;
+
+        finanzas.ventas.push({
+            id: crypto.randomUUID(),
+            ventaId: ventaId,
+            producto: s.producto.id,
+            nombre: s.producto.nombre,
+            tipo: tipo,
+            cantidad: s.cantidad,
+            ingreso: ingreso * proporcion,
+            costo: s.producto.costo * s.cantidad,
+            gastos: gastos * proporcion,
+            fecha: new Date().toLocaleDateString("es-CO")
+        });
+    });
+
+    actualizar();
+    abrir("emprendimientos");
 }
 
 function crearAhorro() {
