@@ -5,11 +5,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mis Finanzas</title>
+<meta name="theme-color" content="#e8ddef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis Finanzas">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icono-192.png">
+<link rel="apple-touch-icon" href="./icono-192.png">
 <style>
 * { box-sizing: border-box; }
 
 body {
-    : 0;
+    margin: 0;
     font-family: Arial, sans-serif;
     background: #fcfaf7;
     color: #51465d;
@@ -33,7 +39,44 @@ header h1 { margin: 0; }
 #estadoLogin { font-size:14px; }
 button:disabled { opacity:.55; cursor:not-allowed; }
 #appMain[inert] { opacity:.72; pointer-events:none; }
-.transferencia-tarjeta { grid-column:1 / -1; min-height:auto; }
+.transferencia-tarjeta { min-height:140px; }
+.instalar { background:white; border:1px solid #c7b5d3; padding:9px 14px; border-radius:12px; font:inherit; color:#594367; cursor:pointer; }
+#ayudaInstalacion { max-width:520px; margin:14px auto 0; text-align:left; background:#fff; padding:13px 16px; border-radius:12px; font-size:14px; line-height:1.45; }
+#balance { overflow-wrap:anywhere; }
+.stats-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.stat { background:#f7f4f9; border-radius:15px; padding:15px; min-width:0; overflow-wrap:anywhere; }
+.stat small { display:block; line-height:1.35; margin-bottom:7px; }
+.stat strong { font-size:clamp(1.05rem,3.2vw,1.45rem); }
+.stat-ingreso { background:#e2ebdf; color:#315a3c; }
+.stat-gasto { background:#f5e1e4; color:#8b404d; }
+.stat-neutro { background:#e8ddef; color:#594367; grid-column:1/-1; }
+.filtros { background:#f7f4f9; border-radius:16px; padding:16px; margin-top:18px; }
+.filtros h3 { margin:0 0 8px; }
+.filtros-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; }
+.filtros-grid input,.filtros-grid select { min-width:0; }
+.filtros .boton { width:auto; padding:9px 14px; }
+.resumen-filtro { margin:12px 0; font-size:14px; line-height:1.6; }
+.chart-card { border:1px solid #e9e1ed; border-radius:16px; padding:16px; margin:14px 0; }
+.chart-card h3 { font-size:1rem; margin:0 0 14px; }
+.chart-row { margin:12px 0; }
+.chart-label { display:flex; justify-content:space-between; gap:8px; align-items:baseline; font-size:14px; flex-wrap:wrap; margin:0 0 5px; }
+.chart-label span:first-child { overflow-wrap:anywhere; }
+.chart-track { background:#f1edf3; border-radius:8px; height:10px; overflow:hidden; }
+.chart-fill { height:100%; border-radius:8px; }
+.chart-income { background:#83ad87; }
+.chart-expense { background:#cc899a; }
+.chart-category { background:#a58ab9; }
+.chart-muted { color:#786b80; font-size:14px; line-height:1.5; }
+.month-row { border-bottom:1px solid #eee9f0; padding:9px 0; }
+.month-row:last-child { border-bottom:0; }
+.month-row > strong { display:block; font-size:14px; margin-bottom:8px; text-transform:capitalize; }
+.month-row .chart-track { height:7px; margin-bottom:7px; }
+@media(max-width:520px) {
+  .panel { padding:15px; }
+  .filtros-grid { grid-template-columns:1fr; }
+  .stat { padding:12px; }
+  .chart-label { font-size:13px; }
+}
 
 
 main {
@@ -171,6 +214,8 @@ footer {
 <header>
     <h1>Mis Finanzas</h1>
     <p>Organiza tu dinero, construye tus metas.</p>
+    <button class="instalar" id="instalarApp" type="button">Instalar aplicación</button>
+    <p id="ayudaInstalacion" role="status" hidden></p>
 </header>
 
 <section id="login" class="auth-card" aria-labelledby="tituloLogin">
@@ -212,11 +257,11 @@ footer {
 
         <div class="resumen">
             <div>
-                <p>Ingresos</p>
+                <p>Ingresos acumulados</p>
                 <strong id="ingresos">$0</strong>
             </div>
             <div>
-                <p>Gastos</p>
+                <p>Gastos acumulados</p>
                 <strong id="gastos">$0</strong>
             </div>
         </div>
@@ -269,6 +314,11 @@ footer {
             <span>🔄</span>
             <h3>Transferencias</h3>
             <p>Transfiere entre cuentas y calcula el 4×1000.</p>
+        </button>
+        <button class="tarjeta verde" onclick="abrir('estadisticas')">
+            <span>📈</span>
+            <h3>Estadísticas</h3>
+            <p>Consulta tus ingresos, gastos y evolución mensual.</p>
         </button>
     </section>
 
@@ -523,8 +573,9 @@ function abrir(seccion) {
                 placeholder="Ejemplo: Almuerzo">
 
             <label>Categoría</label>
-            <input id="categoria"
+            <input id="categoria" list="categoriasExistentes"
                 placeholder="Ejemplo: Alimentación">
+            <datalist id="categoriasExistentes">${categoriasRegistradas().map(c => `<option value="${atributo(c)}"></option>`).join("")}</datalist>
 
             <label>Valor</label>
             <input id="monto" type="number" min="1">
@@ -537,61 +588,34 @@ function abrir(seccion) {
                 Guardar movimiento
             </button>
 
-            <h3>Historial</h3>
-
-            ${finanzas.movimientos.slice().reverse().map(m => `
-                <div class="registro">
-                    <strong>${seguro(m.descripcion)}</strong>
-                    <p>${seguro(m.categoria)}</p>
-                    
-<p style="color:${m.tipo === "transferencia"
-    ? "#496e9b"
-    : m.tipo === "gasto"
-    ? "#b45353"
-    : "#467553"};">
-
-    ${m.tipo === "transferencia"
-        ? "🔄 Transferencia"
-        : m.tipo === "gasto"
-        ? "−"
-        : "+"}
-
-    ${moneda(m.valor)}
-</p>
-
-${m.tipo === "transferencia" ? `
-    <p>
-        Desde: ${seguro(finanzas.cuentas.find(
-            c => c.id === m.cuenta
-        )?.nombre || "Cuenta de origen")}
-    </p>
-
-    <p>
-        Hacia: ${seguro(finanzas.cuentas.find(
-            c => c.id === m.destino
-        )?.nombre || "Cuenta de destino")}
-    </p>
-` : ""}
-
-                    <small>${seguro(m.fecha)}</small>
-                    
-${!movimientoVinculado(m) ? `
-
-    <button class="boton"
-        style="background:#dfe8f2;color:#51465d;"
-        onclick="editarMovimiento('${m.id}')">
-        ✏️ Editar
-    </button>
-
-    <button class="boton"
-        style="background:#f4dfe2;color:#51465d;"
-        onclick="eliminarMovimiento('${m.id}')">
-        🗑️ Eliminar
-    </button>
-
-` : ""}
+            <h3>Historial de movimientos</h3>
+            <div class="filtros">
+                <h3>Filtrar movimientos</h3>
+                <div class="filtros-grid">
+                    <div><label for="fDesde">Desde</label><input id="fDesde" type="date" value="${atributo(filtrosHistorial.desde)}" onchange="actualizarFiltroHistorial()"></div>
+                    <div><label for="fHasta">Hasta</label><input id="fHasta" type="date" value="${atributo(filtrosHistorial.hasta)}" onchange="actualizarFiltroHistorial()"></div>
+                    <div><label for="fTipo">Tipo de movimiento</label>
+                    <select id="fTipo" onchange="actualizarFiltroHistorial()">
+                        ${opcionFiltro("", "Todos", filtrosHistorial.tipo)}
+                        ${opcionFiltro("ingreso", "Ingresos", filtrosHistorial.tipo)}
+                        ${opcionFiltro("gasto", "Gastos", filtrosHistorial.tipo)}
+                        ${opcionFiltro("transferencia", "Transferencias", filtrosHistorial.tipo)}
+                    </select></div>
+                    <div><label for="fCategoria">Categoría</label>
+                    <select id="fCategoria" onchange="actualizarFiltroHistorial()">
+                        ${opcionFiltro("", "Todas", filtrosHistorial.categoria)}
+                        ${categoriasRegistradas().map(c => opcionFiltro(c, c, filtrosHistorial.categoria)).join("")}
+                    </select></div>
+                    <div><label for="fCuenta">Cuenta</label>
+                    <select id="fCuenta" onchange="actualizarFiltroHistorial()">
+                        ${opcionFiltro("", "Todas", filtrosHistorial.cuenta)}
+                        ${finanzas.cuentas.map(c => opcionFiltro(c.id, c.nombre, filtrosHistorial.cuenta)).join("")}
+                    </select></div>
                 </div>
-            `).join("")}
+                <button class="boton" type="button" onclick="limpiarFiltroHistorial()">Quitar filtros</button>
+            </div>
+            <div id="resultadoFiltro" aria-live="polite"></div>
+            <div id="listaHistorial"></div>
         `;
 
         const hoy = new Date();
@@ -599,9 +623,19 @@ ${!movimientoVinculado(m) ? `
 
         document.getElementById("fecha").value =
             hoy.toISOString().slice(0, 10);
+        actualizarFiltroHistorial();
     }
-    
-    
+
+    else if (seccion === "estadisticas") {
+        formulario.innerHTML = `
+            <h2>📈 Estadísticas</h2>
+            <label for="mesEstadisticas">Mes que deseas consultar</label>
+            <input id="mesEstadisticas" type="month" value="${atributo(mesEstadisticas || mesHoy())}" onchange="mostrarEstadisticas()">
+            <div id="contenidoEstadisticas"></div>
+        `;
+        mostrarEstadisticas();
+    }
+
     else if (seccion === "transferencias") {
 
         formulario.innerHTML = `
@@ -1399,6 +1433,213 @@ ${!movimientoVinculado(m) ? `
     window.scrollTo(0, 0);
 }
 
+
+/* Filtros, gráficos y estadísticas: solo lectura de los datos existentes. */
+const filtrosVacios = () => ({desde:"", hasta:"", tipo:"", categoria:"", cuenta:""});
+let filtrosHistorial = filtrosVacios();
+let mesEstadisticas = "";
+
+function atributo(v) {
+    return seguro(String(v ?? "")).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function opcionFiltro(v, texto, elegido) {
+    return `<option value="${atributo(v)}"${String(v) === String(elegido) ? " selected" : ""}>${seguro(texto)}</option>`;
+}
+function categoriasRegistradas() {
+    return [...new Set([...finanzas.movimientos.map(m => m.categoria),
+        ...finanzas.presupuestos.map(p => p.categoria)].filter(c => typeof c === "string" && c.trim()))]
+        .sort((a,b) => a.localeCompare(b,"es"));
+}
+function filtrarMovimientos(f, movimientos = finanzas.movimientos) {
+    if (f.desde && f.hasta && f.desde > f.hasta) return [];
+    return movimientos.slice().reverse().filter(m =>
+        (!f.desde || m.fecha >= f.desde) &&
+        (!f.hasta || m.fecha <= f.hasta) &&
+        (!f.tipo || m.tipo === f.tipo) &&
+        (!f.categoria || m.categoria === f.categoria) &&
+        (!f.cuenta || m.cuenta === f.cuenta ||
+          (m.tipo === "transferencia" && m.destino === f.cuenta))
+    ).sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+function resumenFlujo(movimientos) {
+    const ingresos = movimientos.filter(m => m.tipo === "ingreso").reduce((t,m) => t + m.valor,0);
+    const gastos = movimientos.filter(m => m.tipo === "gasto").reduce((t,m) => t + m.valor,0);
+    return {ingresos,gastos,neto:ingresos-gastos};
+}
+function tarjetasHistorial(movimientos) {
+    if (!movimientos.length) return '<p class="chart-muted">No hay movimientos que coincidan con estos filtros.</p>';
+    return `${movimientos.map(m => `
+                <div class="registro">
+                    <strong>${seguro(m.descripcion)}</strong>
+                    <p>${seguro(m.categoria)}</p>
+                    ${m.tipo !== "transferencia" ? `<p>Cuenta: ${seguro(finanzas.cuentas.find(c => c.id === m.cuenta)?.nombre || "Cuenta")}</p>` : ""}
+                    
+<p style="color:${m.tipo === "transferencia"
+    ? "#496e9b"
+    : m.tipo === "gasto"
+    ? "#b45353"
+    : "#467553"};">
+
+    ${m.tipo === "transferencia"
+        ? "🔄 Transferencia"
+        : m.tipo === "gasto"
+        ? "−"
+        : "+"}
+
+    ${moneda(m.valor)}
+</p>
+
+${m.tipo === "transferencia" ? `
+    <p>
+        Desde: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.cuenta
+        )?.nombre || "Cuenta de origen")}
+    </p>
+
+    <p>
+        Hacia: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.destino
+        )?.nombre || "Cuenta de destino")}
+    </p>
+` : ""}
+
+                    <small>${seguro(m.fecha)}</small>
+                    
+${!movimientoVinculado(m) ? `
+
+    <button class="boton"
+        style="background:#dfe8f2;color:#51465d;"
+        onclick="editarMovimiento('${m.id}')">
+        ✏️ Editar
+    </button>
+
+    <button class="boton"
+        style="background:#f4dfe2;color:#51465d;"
+        onclick="eliminarMovimiento('${m.id}')">
+        🗑️ Eliminar
+    </button>
+
+` : ""}
+                </div>
+            `).join("")}`;
+}
+function actualizarFiltroHistorial() {
+    filtrosHistorial = {
+      desde:valor("fDesde"),hasta:valor("fHasta"),tipo:valor("fTipo"),
+      categoria:valor("fCategoria"),cuenta:valor("fCuenta")
+    };
+    const lista = document.getElementById("listaHistorial");
+    const resultado = document.getElementById("resultadoFiltro");
+    if (filtrosHistorial.desde && filtrosHistorial.hasta && filtrosHistorial.desde > filtrosHistorial.hasta) {
+        resultado.textContent = "La fecha Desde debe ser anterior o igual a Hasta.";
+        lista.innerHTML = "";
+        return;
+    }
+    const registros = filtrarMovimientos(filtrosHistorial);
+    const f = resumenFlujo(registros);
+    resultado.innerHTML = `<p class="resumen-filtro"><strong>${registros.length} movimientos</strong> · Ingresos: ${moneda(f.ingresos)} · Gastos: ${moneda(f.gastos)}</p>`;
+    lista.innerHTML = tarjetasHistorial(registros);
+}
+function limpiarFiltroHistorial() {
+    for (const id of ["fDesde","fHasta","fTipo","fCategoria","fCuenta"]) document.getElementById(id).value = "";
+    actualizarFiltroHistorial();
+}
+function mesHoy() {
+    const d = new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function mesValido(m) {
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+}
+function mesAnterior(m, delta) {
+    const [y,n] = m.split("-").map(Number);
+    const d = new Date(y,n-1+delta,1);
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function nombreMes(m) {
+    const [y,n]=m.split("-").map(Number);
+    return new Intl.DateTimeFormat("es-CO",{month:"long",year:"numeric"}).format(new Date(y,n-1,1));
+}
+function obtenerMes(fecha) {
+    if (typeof fecha !== "string") return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return fecha.slice(0,7);
+    const a = fecha.match(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/);
+    return a ? a[2]+"-"+a[1].padStart(2,"0") : "";
+}
+function datosEstadisticas(mes) {
+    const movimientos=finanzas.movimientos.filter(m => obtenerMes(m.fecha) === mes);
+    const flujo=resumenFlujo(movimientos);
+    const grupos=new Map();
+    for(const m of movimientos) if(m.tipo === "gasto") {
+        const cat=m.categoria || "sin categoría";
+        grupos.set(cat,(grupos.get(cat)||0)+m.valor);
+    }
+    const categorias=[...grupos.entries()].map(([nombre,total])=>({nombre,total})).sort((a,b)=>b.total-a.total);
+    const meses=Array.from({length:6},(_,i)=>{
+        const periodo=mesAnterior(mes,i-5);
+        return {mes:periodo,...resumenFlujo(finanzas.movimientos.filter(m=>obtenerMes(m.fecha)===periodo))};
+    });
+    const ventas=finanzas.ventas.filter(v=>obtenerMes(v.fecha)===mes);
+    const ingresoVentas=ventas.reduce((t,v)=>t+v.ingreso,0);
+    const costoVentas=ventas.reduce((t,v)=>t+v.costo,0);
+    const gastosVentas=ventas.reduce((t,v)=>t+v.gastos,0);
+    const generales=(finanzas.gastosNegocio||[]).filter(g=>g.tipo==="gasto"&&obtenerMes(g.fecha)===mes).reduce((t,g)=>t+g.monto,0);
+    const ganancia=ingresoVentas-costoVentas-gastosVentas-generales;
+    return { ...flujo, categorias, meses, cantidad:movimientos.length, ingresoVentas,costoVentas,gastosVentas,generales,ganancia,
+        unidades:ventas.reduce((t,v)=>t+v.cantidad,0),tieneNegocio:ventas.length>0||generales>0,
+        ahorros:finanzas.ahorros.reduce((t,a)=>t+a.acumulado,0),deudas:finanzas.deudas.reduce((t,d)=>t+deudaPendiente(d),0)};
+}
+function barraEstadistica(nombre,valor,maximo,clase,nota="") {
+    const ancho=maximo>0?Math.max(0,Math.min(100,valor/maximo*100)):0;
+    return `<div class="chart-row"><div class="chart-label"><span>${seguro(nombre)}</span><strong>${moneda(valor)}${nota ? " · "+seguro(nota) : ""}</strong></div><div class="chart-track" aria-hidden="true"><div class="chart-fill ${clase}" style="width:${ancho}%"></div></div></div>`;
+}
+function mostrarEstadisticas() {
+    const input=document.getElementById("mesEstadisticas");
+    mesEstadisticas=mesValido(input.value)?input.value:mesHoy();
+    input.value=mesEstadisticas;
+    const f=datosEstadisticas(mesEstadisticas);
+    const maxFlujo=Math.max(f.ingresos,f.gastos);
+    const maxMensual=Math.max(0,...f.meses.flatMap(m=>[m.ingresos,m.gastos]));
+    const maxCategoria=Math.max(0,...f.categorias.map(c=>c.total));
+    const dineroDisponible=balanceDisponible()-f.ahorros;
+    document.getElementById("contenidoEstadisticas").innerHTML=`
+        <h3 style="text-transform:capitalize">${seguro(nombreMes(mesEstadisticas))}</h3>
+        <div class="stats-grid">
+            <div class="stat stat-ingreso"><small>Ingresos del mes</small><strong>${moneda(f.ingresos)}</strong></div>
+            <div class="stat stat-gasto"><small>Gastos del mes</small><strong>${moneda(f.gastos)}</strong></div>
+            <div class="stat stat-neutro"><small>Flujo neto (ingresos menos gastos)</small><strong>${moneda(f.neto)}</strong></div>
+        </div>
+        <p class="chart-muted">${f.cantidad} movimientos registrados. Las transferencias entre tus cuentas no se cuentan como ingresos ni gastos; sus impuestos y comisiones sí son gastos. El flujo neto no equivale al saldo disponible.</p>
+        <div class="chart-card"><h3>Ingresos frente a gastos</h3>
+            ${barraEstadistica("Ingresos",f.ingresos,maxFlujo,"chart-income")}
+            ${barraEstadistica("Gastos",f.gastos,maxFlujo,"chart-expense")}
+            ${!maxFlujo?'<p class="chart-muted">Aún no hay ingresos ni gastos en este mes.</p>':""}
+        </div>
+        <div class="chart-card"><h3>Gastos por categoría</h3>
+            ${f.categorias.length?f.categorias.map(c=>barraEstadistica(c.nombre,c.total,maxCategoria,"chart-category",f.gastos>0?(c.total/f.gastos*100).toLocaleString("es-CO",{maximumFractionDigits:1})+"%":"")).join(""):'<p class="chart-muted">Todavía no hay gastos en este mes.</p>'}
+        </div>
+        <div class="chart-card"><h3>Últimos seis meses hasta el mes seleccionado</h3>
+            ${f.meses.map(m=>`<div class="month-row"><strong>${seguro(nombreMes(m.mes))}</strong>${barraEstadistica("Ingresos",m.ingresos,maxMensual,"chart-income")}${barraEstadistica("Gastos",m.gastos,maxMensual,"chart-expense")}</div>`).join("")}
+        </div>
+        <div class="chart-card"><h3>Emprendimientos · mes seleccionado</h3>
+            ${f.tieneNegocio?`<div class="stats-grid">
+                <div class="stat"><small>Ventas</small><strong>${moneda(f.ingresoVentas)}</strong></div>
+                <div class="stat"><small>Unidades vendidas</small><strong>${f.unidades}</strong></div>
+                <div class="stat"><small>Costo de lo vendido</small><strong>${moneda(f.costoVentas)}</strong></div>
+                <div class="stat"><small>Otros gastos</small><strong>${moneda(f.gastosVentas+f.generales)}</strong></div>
+                <div class="stat stat-neutro"><small>Ganancia neta de los emprendimientos</small><strong>${moneda(f.ganancia)}</strong></div>
+            </div><p class="chart-muted">La compra de inventario no se descuenta dos veces.</p>`:'<p class="chart-muted">No hay ventas ni gastos generales de emprendimientos en este mes.</p>'}
+        </div>
+        <div class="chart-card"><h3>Tu situación actual (todos los registros)</h3>
+            <div class="stats-grid">
+                <div class="stat stat-neutro"><small>Dinero disponible para gastar</small><strong>${moneda(dineroDisponible)}</strong></div>
+                <div class="stat stat-ingreso"><small>Dinero reservado en ahorros</small><strong>${moneda(f.ahorros)}</strong></div>
+                <div class="stat stat-gasto"><small>Deudas pendientes</small><strong>${moneda(f.deudas)}</strong></div>
+            </div>
+            <p class="chart-muted">Los ahorros reservados ya forman parte de tus cuentas; no se suman de nuevo.</p>
+        </div>
+    `;
+}
 
 function gastosGeneralesNegocio() {
 
@@ -2676,6 +2917,8 @@ function resetSession() {
     pendingSnapshot = null; revision = 0; exists = false; uncertainOperation = null;
     lastConfirmed = vacio();
     reemplazar(lastConfirmed);
+    filtrosHistorial = filtrosVacios();
+    mesEstadisticas = "";
     formulario.replaceChildren();
     volver();
     main.hidden = true; main.inert = true;
@@ -2923,6 +3166,43 @@ try {
     estadoLogin.textContent = "No se pudo iniciar Firebase. Revisa tu conexión y vuelve a cargar la página.";
     console.error("Firebase:", e.code || e.message);
 }
+</script>
+
+<script>
+(() => {
+    const boton=document.getElementById("instalarApp"), mensaje=document.getElementById("ayudaInstalacion");
+    let solicitud=null;
+    const instalada=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+    if(instalada()) boton.hidden=true;
+    window.addEventListener("beforeinstallprompt",event=>{
+        event.preventDefault(); solicitud=event; boton.hidden=false;
+    });
+    window.addEventListener("appinstalled",()=>{solicitud=null;boton.hidden=true;mensaje.hidden=true;});
+    boton.addEventListener("click",async()=>{
+        if(solicitud){
+            const event=solicitud; solicitud=null;
+            try {
+                await event.prompt();
+                const decision=await event.userChoice;
+                if(decision.outcome==="accepted"){mensaje.textContent="Solicitud de instalación aceptada.";mensaje.hidden=false;}
+            }catch(e){mensaje.textContent="Usa el menú del navegador para instalar Mis Finanzas.";mensaje.hidden=false;}
+            return;
+        }
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)) {
+            mensaje.textContent="En Safari, toca Compartir y elige Añadir a pantalla de inicio. Confirma con Añadir.";
+        } else if (/Android/.test(navigator.userAgent)) {
+            mensaje.textContent="En Chrome, abre el menú de tres puntos y elige Instalar aplicación o Añadir a pantalla de inicio.";
+        } else {
+            mensaje.textContent="Busca el icono de instalación en la barra de direcciones o abre el menú de Chrome o Edge y elige instalar esta página como aplicación, si está disponible.";
+        }
+        mensaje.hidden=!mensaje.hidden;
+    });
+    // Solo registra un trabajador para la navegación: nunca almacena documentos de
+    // Firestore, credenciales, ni respuestas de autenticación en una caché propia.
+    if("serviceWorker" in navigator && window.isSecureContext){
+        navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Instalación:",err.message));
+    }
+})();
 </script>
 
 </body>
