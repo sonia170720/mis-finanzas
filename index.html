@@ -206,6 +206,34 @@ footer {
     main { padding: 12px; }
     .tarjeta { padding: 14px; }
 }
+/* Preferencias visuales por usuario. */
+body {
+    --fondo:#fcfaf7; --texto:#51465d; --primario:#806594; --acento:#e8ddef; --suave:#f7f4f9;
+    --borde:#ddd5e4; --tarjeta1:#e2ebdf; --tarjeta2:#f5e1e4; --tarjeta3:#f6ebd3;
+    --tarjeta4:#e8dff2; --tarjeta5:#e2eaf4; --tarjeta6:#f3e5dc;
+    background:var(--fondo); color:var(--texto);
+}
+body[data-tema="rosa"] { --fondo:#fff9fa; --texto:#62434d; --primario:#96586d; --acento:#f2d9e1; --suave:#fbedf1; --borde:#e7cbd4; --tarjeta1:#f4dfe8; --tarjeta2:#f8e4e1; --tarjeta3:#f5e9d8; --tarjeta4:#e9dced; --tarjeta5:#e2ebea; --tarjeta6:#f1d7df; }
+body[data-tema="verde"] { --fondo:#f7faf4; --texto:#365341; --primario:#4c7559; --acento:#dce9d9; --suave:#edf5ec; --borde:#cddfca; --tarjeta1:#dce9d9; --tarjeta2:#e6ebd8; --tarjeta3:#f1ead6; --tarjeta4:#dce9e5; --tarjeta5:#dce8ee; --tarjeta6:#e8e1d9; }
+body[data-tema="azul"] { --fondo:#f7faff; --texto:#40546a; --primario:#4e7298; --acento:#dce9f5; --suave:#edf3fa; --borde:#ceddeb; --tarjeta1:#dceceb; --tarjeta2:#e6e0f2; --tarjeta3:#f5ebd8; --tarjeta4:#dce9f5; --tarjeta5:#dbe5f3; --tarjeta6:#e7ebef; }
+body[data-tema="beige"] { --fondo:#fdfaf5; --texto:#5e4c3d; --primario:#856347; --acento:#efe1d0; --suave:#f6eee3; --borde:#e3d3bf; --tarjeta1:#e5ebda; --tarjeta2:#f0ddd9; --tarjeta3:#f4e7cc; --tarjeta4:#e9dfd6; --tarjeta5:#dfe8eb; --tarjeta6:#efe1d0; }
+header,.balance,.stat-neutro { background:var(--acento); color:var(--texto); }
+.boton { background:var(--primario); color:white; }
+.registro,.filtros,.stat:not(.stat-ingreso):not(.stat-gasto):not(.stat-neutro) { background:var(--suave); }
+.verde { background:var(--tarjeta1); }.rosa { background:var(--tarjeta2); }.amarillo { background:var(--tarjeta3); }.lila { background:var(--tarjeta4); }.azul { background:var(--tarjeta5); }.beige { background:var(--tarjeta6); }
+input,select { border-color:var(--borde); color:var(--texto); }
+.instalar { border-color:var(--borde); color:var(--texto); }
+.boton-secundario { background:transparent; border:1px solid var(--borde); color:var(--texto); }
+.perfil-tarjeta { grid-column:1/-1; min-height:auto; }
+.perfil-tarjeta h3 { margin:8px 0; }
+.perfil-tarjeta p { margin:0; }
+.preferencia-fila { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--borde); }
+.preferencia-fila span { overflow-wrap:anywhere; min-width:0; }
+.preferencia-fila .boton { width:auto; margin:0; flex-shrink:0; padding:8px 12px; font-size:14px; }
+#verificacion { margin:9px 0 0; padding:10px; background:var(--acento); border-radius:10px; font-size:13px; line-height:1.5; }
+#verificacion .sesion-acciones { margin-top:6px; }
+.privacidad-registro { font-size:13px; line-height:1.45; color:var(--texto); }
+.auth-card { margin-left:auto; margin-right:auto; width:calc(100% - 24px); }
 </style>
 </head>
 
@@ -227,7 +255,21 @@ footer {
         <input id="claveLogin" type="password" autocomplete="current-password" required>
         <button id="btnLogin" class="boton" type="submit" disabled>Entrar</button>
     </form>
-    <button id="btnReset" class="boton" type="button" disabled>Restablecer contraseña</button>
+    <button id="btnReset" class="boton boton-secundario" type="button" disabled>Restablecer contraseña</button>
+    <button id="btnModoRegistro" class="boton boton-secundario" type="button" disabled>Crear una cuenta</button>
+    <form id="formRegistro" hidden>
+        <label for="nombreRegistro">¿Cómo te llamas?</label>
+        <input id="nombreRegistro" type="text" autocomplete="given-name" maxlength="60" required>
+        <label for="correoRegistro">Correo electrónico</label>
+        <input id="correoRegistro" type="email" autocomplete="email" required>
+        <label for="claveRegistro">Contraseña (mínimo 8 caracteres)</label>
+        <input id="claveRegistro" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="confirmarRegistro">Confirma tu contraseña</label>
+        <input id="confirmarRegistro" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="privacidad-registro">Tus registros estarán asociados a tu cuenta. Otros usuarios no podrán verlos desde la aplicación. La administradora del proyecto Firebase puede acceder a la base de datos. No incluyas contraseñas bancarias ni números completos de tarjetas.</p>
+        <button id="btnRegistro" class="boton" type="submit" disabled>Crear mi cuenta</button>
+        <button id="btnVolverLogin" class="boton boton-secundario" type="button">Ya tengo una cuenta</button>
+    </form>
     <p id="estadoLogin" role="status" aria-live="polite">Conectando con Firebase…</p>
 </section>
 
@@ -239,6 +281,13 @@ footer {
             <button class="boton" id="btnBackup" type="button" disabled>Descargar copia</button>
             <button class="boton" id="btnSalir" type="button">Cerrar sesión</button>
         </div>
+        <div id="verificacion" hidden>
+            <span id="estadoVerificacion" role="status"></span>
+            <div class="sesion-acciones">
+                <button id="btnVerificar" class="boton boton-secundario" type="button">Enviar verificación</button>
+                <button id="btnComprobarVerificacion" class="boton boton-secundario" type="button">Ya la confirmé</button>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -246,8 +295,8 @@ footer {
 
 <div id="inicio">
 
-    <h2>¡Hola, Sonia!</h2>
-    <p>Bienvenida a tu espacio financiero.</p>
+    <h2 id="saludoPersonal">¡Hola!</h2>
+    <p>Tu espacio financiero personal.</p>
 
 
 
@@ -319,6 +368,11 @@ footer {
             <span>📈</span>
             <h3>Estadísticas</h3>
             <p>Consulta tus ingresos, gastos y evolución mensual.</p>
+        </button>
+        <button class="tarjeta lila perfil-tarjeta" onclick="abrir('perfil')">
+            <span>⚙️</span>
+            <h3>Mi perfil y preferencias</h3>
+            <p>Personaliza tu nombre, colores y categorías.</p>
         </button>
     </section>
 
@@ -465,8 +519,58 @@ console.log("Mis Finanzas: funciones básicas cargadas.");
 
 const formulario = document.getElementById("formulario");
 let seccionActual = "inicio";
+let nombreAuth = "";
+let correoAuth = "";
+const temasPerfil = [
+    ["lila","Lila pastel"], ["rosa","Rosa pastel"], ["verde","Verde salvia"],
+    ["azul","Azul cielo"], ["beige","Beige cálido"]
+];
+function preferenciasIniciales() {
+    return {nombre:"",tema:"lila",categorias:["alimentación","transporte","universidad","salud","servicios","gastos personales"]};
+}
+function preferenciasValidas(p) {
+    const def = preferenciasIniciales();
+    if (!p || typeof p !== "object") return def;
+    const nombre = typeof p.nombre === "string" ? p.nombre.trim().slice(0,60) : "";
+    const tema = temasPerfil.some(t=>t[0]===p.tema) ? p.tema : def.tema;
+    const categorias = Array.isArray(p.categorias)
+        ? [...new Set(p.categorias.filter(v=>typeof v==="string").map(v=>v.trim().toLowerCase().slice(0,60)).filter(Boolean))].slice(0,100)
+        : def.categorias;
+    return {nombre,tema,categorias};
+}
+finanzas.preferencias = preferenciasIniciales();
+function actualizarIdentidad() {
+    const p=preferenciasValidas(finanzas.preferencias);
+    const nombre=p.nombre || nombreAuth;
+    document.getElementById("saludoPersonal").textContent=nombre ? "¡Hola, "+nombre+"!" : "¡Hola!";
+    document.body.dataset.tema=p.tema;
+}
+function guardarPreferencias() {
+    const nombre=valor("nombrePerfil");
+    const tema=valor("temaPerfil");
+    if (!nombre || nombre.length>60 || !temasPerfil.some(t=>t[0]===tema)) {
+        alert("Escribe un nombre y selecciona un tema."); return;
+    }
+    finanzas.preferencias={...preferenciasValidas(finanzas.preferencias),nombre,tema};
+    actualizarIdentidad(); abrir("perfil");
+}
+function agregarCategoriaPersonal() {
+    const cat=valor("nuevaCategoriaPerfil").toLowerCase();
+    const p=preferenciasValidas(finanzas.preferencias);
+    if (!cat || cat.length>60) {alert("Escribe una categoría de hasta 60 caracteres.");return;}
+    if(p.categorias.includes(cat)){alert("Esa categoría ya existe.");return;}
+    if(p.categorias.length>=100){alert("Puedes guardar hasta 100 categorías personalizadas.");return;}
+    p.categorias.push(cat); finanzas.preferencias=p; abrir("perfil");
+}
+function eliminarCategoriaPersonal(i) {
+    const p=preferenciasValidas(finanzas.preferencias);
+    if (!Number.isInteger(i)||i<0||i>=p.categorias.length) return;
+    if (!confirm("¿Quitar esta categoría de tus sugerencias? Tus movimientos y presupuestos anteriores se conservarán.")) return;
+    p.categorias.splice(i,1); finanzas.preferencias=p; abrir("perfil");
+}
 
 function actualizar() {
+    actualizarIdentidad();
     document.getElementById("balance").textContent =
         moneda(balanceDisponible() - finanzas.ahorros.reduce(
     (total, a) => total + a.acumulado, 0
@@ -624,6 +728,27 @@ function abrir(seccion) {
         document.getElementById("fecha").value =
             hoy.toISOString().slice(0, 10);
         actualizarFiltroHistorial();
+    }
+
+    else if (seccion === "perfil") {
+        const p=preferenciasValidas(finanzas.preferencias);
+        formulario.innerHTML=`
+            <h2>⚙️ Mi perfil</h2>
+            <div class="registro"><strong>Correo de tu cuenta</strong><p>${seguro(correoAuth)}</p></div>
+            <label for="nombrePerfil">Nombre que quieres mostrar</label>
+            <input id="nombrePerfil" maxlength="60" value="${atributo(p.nombre || nombreAuth)}" placeholder="Escribe tu nombre">
+            <label for="temaPerfil">Color de la aplicación</label>
+            <select id="temaPerfil">${temasPerfil.map(([v,t])=>opcionFiltro(v,t,p.tema)).join("")}</select>
+            <button class="boton" onclick="guardarPreferencias()">Guardar perfil y colores</button>
+            <h3>Mis categorías personalizadas</h3>
+            <p class="chart-muted">Las categorías aparecerán como sugerencias al registrar movimientos y presupuestos. Quitar una sugerencia no elimina los registros asociados.</p>
+            <label for="nuevaCategoriaPerfil">Nueva categoría</label>
+            <input id="nuevaCategoriaPerfil" maxlength="60" placeholder="Ejemplo: Mascotas">
+            <button class="boton" onclick="agregarCategoriaPersonal()">Agregar categoría</button>
+            <div class="registro">
+                ${p.categorias.length?p.categorias.map((c,i)=>`<div class="preferencia-fila"><span>${seguro(c)}</span><button type="button" class="boton boton-secundario" onclick="eliminarCategoriaPersonal(${i})">Quitar</button></div>`).join(""):'<p>Sin sugerencias personalizadas.</p>'}
+            </div>
+        `;
     }
 
     else if (seccion === "estadisticas") {
@@ -1353,8 +1478,9 @@ function abrir(seccion) {
             <h2>📊 Mis presupuestos</h2>
 
             <label>Categoría</label>
-            <input id="nombrePresupuesto"
+            <input id="nombrePresupuesto" list="categoriasPresupuesto"
                 placeholder="Ejemplo: Alimentación">
+            <datalist id="categoriasPresupuesto">${categoriasRegistradas().map(c => `<option value="${atributo(c)}"></option>`).join("")}</datalist>
 
             <label>Presupuesto asignado</label>
             <input id="montoPresupuesto"
@@ -1446,7 +1572,7 @@ function opcionFiltro(v, texto, elegido) {
     return `<option value="${atributo(v)}"${String(v) === String(elegido) ? " selected" : ""}>${seguro(texto)}</option>`;
 }
 function categoriasRegistradas() {
-    return [...new Set([...finanzas.movimientos.map(m => m.categoria),
+    return [...new Set([...preferenciasValidas(finanzas.preferencias).categorias, ...finanzas.movimientos.map(m => m.categoria),
         ...finanzas.presupuestos.map(p => p.categoria)].filter(c => typeof c === "string" && c.trim()))]
         .sort((a,b) => a.localeCompare(b,"es"));
 }
@@ -2847,12 +2973,22 @@ const refresh = $("btnRefrescar");
 const backup = $("btnBackup");
 const entrar = $("btnLogin");
 const reset = $("btnReset");
+const modoRegistro = $("btnModoRegistro");
+const formRegistro = $("formRegistro");
+const btnRegistro = $("btnRegistro");
+const btnVolverLogin = $("btnVolverLogin");
+const bloqueVerificacion = $("verificacion");
+const btnVerificar = $("btnVerificar");
+const btnComprobarVerificacion = $("btnComprobarVerificacion");
+const estadoVerificacion = $("estadoVerificacion");
+let registrando=false, autenticando=false, verificando=false;
 const vacio = () => ({
     cuentas: [], movimientos: [], presupuestos: [], ahorros: [],
-    productos: [], ventas: [], deudas: [], gastosNegocio: [], metaGanancia: 0
+    productos: [], ventas: [], deudas: [], gastosNegocio: [], metaGanancia: 0,
+    preferencias: preferenciasIniciales()
 });
 const clone = x => JSON.parse(JSON.stringify(x));
-const arrays = Object.keys(vacio()).filter(k => k !== "metaGanancia");
+const arrays = Object.keys(vacio()).filter(k => Array.isArray(vacio()[k]));
 let auth, db, api, authApi, usuario = null, ref = null, unsubscribe = null;
 let generation = 0, revision = 0, exists = false, ready = false;
 let busy = false, connected = false, stale = false, pendingSnapshot = null;
@@ -2874,6 +3010,8 @@ function normalizar(data) {
     if (!Number.isFinite(data.metaGanancia) || data.metaGanancia < 0)
         throw new Error("formato-datos");
     result.metaGanancia = data.metaGanancia;
+    // Retrocompatibilidad: las cuentas antiguas pueden no tener preferencias.
+    result.preferencias = preferenciasValidas(data.preferencias);
     return result;
 }
 function reemplazar(data) {
@@ -2887,10 +3025,12 @@ function renderizar() {
 }
 function controles() {
     main.hidden = !usuario || !ready;
-    main.inert = !usuario || !ready || busy || !connected || stale;
-    salir.disabled = busy;
-    refresh.disabled = busy;
-    backup.disabled = !ready || busy || stale || !connected;
+    main.inert = !usuario || !ready || busy || registrando || !connected || stale;
+    salir.disabled = busy || registrando;
+    refresh.disabled = busy || registrando;
+    backup.disabled = !ready || busy || registrando || stale || !connected;
+    btnVerificar.disabled = registrando || verificando;
+    btnComprobarVerificacion.disabled = registrando || verificando;
 }
 function estadoServidor(snapshot) {
     if (!snapshot.exists()) return {exists:false, revision:0, data:vacio(), operation:null};
@@ -2919,6 +3059,9 @@ function resetSession() {
     reemplazar(lastConfirmed);
     filtrosHistorial = filtrosVacios();
     mesEstadisticas = "";
+    nombreAuth = ""; correoAuth = "";
+    bloqueVerificacion.hidden = true;
+    estadoVerificacion.textContent = "";
     formulario.replaceChildren();
     volver();
     main.hidden = true; main.inert = true;
@@ -3054,13 +3197,14 @@ const mutations = [
     "agregarPresupuesto","editarPresupuesto","eliminarPresupuesto","crearAhorro","abonarAhorro","retirarAhorro",
     "editarAhorro","eliminarAhorro","crearProducto","editarProducto","eliminarProducto","registrarVenta","eliminarVenta",
     "guardarMetaGanancia","registrarGastoNegocio","eliminarGastoNegocio","crearDeuda","editarDeuda","eliminarDeuda",
-    "abonarDeuda","cambiarFechaDeuda","registrarTransferencia","eliminarTransferencia"
+    "abonarDeuda","cambiarFechaDeuda","registrarTransferencia","eliminarTransferencia",
+    "guardarPreferencias","agregarCategoriaPersonal","eliminarCategoriaPersonal"
 ];
 for (const name of mutations) {
     const original = window[name];
     if (typeof original !== "function") throw new Error("No se encontró " + name);
     window[name] = function (...args) {
-        if (!usuario || !ready || busy || !connected || stale) return;
+        if (!usuario || !ready || busy || registrando || !connected || stale) return;
         const before = clone(finanzas);
         try {
             original(...args);
@@ -3100,10 +3244,99 @@ function errorAuth(e) {
     if (e.code === "auth/invalid-api-key" || e.code === "auth/api-key-not-valid") return "Revisa la configuración del proyecto Firebase.";
     return "No fue posible iniciar sesión. Comprueba tu correo y contraseña.";
 }
+function controlesAuth(ocupado) {
+    autenticando=ocupado;
+    entrar.disabled=ocupado; reset.disabled=ocupado;
+    modoRegistro.disabled=ocupado; btnRegistro.disabled=ocupado; btnVolverLogin.disabled=ocupado;
+}
+function mostrarFormularioRegistro(mostrar) {
+    $("tituloLogin").textContent=mostrar?"Crea tu cuenta":"Inicia sesión";
+    $("formLogin").hidden=mostrar;
+    reset.hidden=mostrar;
+    modoRegistro.hidden=mostrar;
+    formRegistro.hidden=!mostrar;
+    $("claveLogin").value="";
+    if(!mostrar){
+        $("claveRegistro").value=""; $("confirmarRegistro").value="";
+        $("nombreRegistro").value=""; $("correoRegistro").value="";
+    }
+}
+modoRegistro.addEventListener("click",()=>{
+    if(autenticando||!auth)return;
+    $("correoRegistro").value=$("correoLogin").value.trim();
+    mostrarFormularioRegistro(true);
+    estadoLogin.textContent="";
+});
+btnVolverLogin.addEventListener("click",()=>{
+    if(autenticando)return;
+    $("correoLogin").value=$("correoRegistro").value.trim();
+    mostrarFormularioRegistro(false);estadoLogin.textContent="";
+});
+function mostrarVerificacion(user,mensaje="") {
+    if(!user||user.emailVerified){bloqueVerificacion.hidden=true;estadoVerificacion.textContent="";return;}
+    bloqueVerificacion.hidden=false;
+    estadoVerificacion.textContent=mensaje||"Confirma tu correo electrónico para comprobar que te pertenece.";
+}
+btnVerificar.addEventListener("click",async()=>{
+    if(!usuario||registrando||verificando)return;
+    const u=usuario;verificando=true;controles();
+    try{await authApi.sendEmailVerification(u);if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,"Enlace de verificación enviado. Revisa tu bandeja de entrada y correo no deseado.");}
+    catch(e){if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,"No se pudo enviar el enlace. Intenta más tarde.");}
+    finally{verificando=false;controles();}
+});
+btnComprobarVerificacion.addEventListener("click",async()=>{
+    if(!usuario||registrando||verificando)return;
+    const u=usuario;verificando=true;controles();
+    try{await authApi.reload(u);if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,u.emailVerified?"":"Aún no se confirma el correo. Abre primero el enlace recibido.");}
+    catch(e){if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,"No se pudo comprobar la verificación. Intenta más tarde.");}
+    finally{verificando=false;controles();}
+});
+formRegistro.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!auth||autenticando||registrando)return;
+    const nombre=$("nombreRegistro").value.trim();
+    const email=$("correoRegistro").value.trim();
+    const password=$("claveRegistro").value;
+    const confirmar=$("confirmarRegistro").value;
+    if(!nombre||nombre.length>60||!email||password.length<8){
+        estadoLogin.textContent="Completa los campos con un nombre, un correo válido y una contraseña de mínimo 8 caracteres.";return;
+    }
+    if(password!==confirmar){estadoLogin.textContent="Las contraseñas no coinciden.";return;}
+    registrando=true;controlesAuth(true);estadoLogin.textContent="Creando tu cuenta…";
+    try{
+        const cred=await authApi.createUserWithEmailAndPassword(auth,email,password);
+        const u=cred.user;
+        if(auth.currentUser?.uid!==u.uid)return;
+        try{await authApi.updateProfile(u,{displayName:nombre});}
+        catch(err){console.warn("No se pudo guardar el nombre inicial:",err.code||err.message);}
+        if(auth.currentUser?.uid===u.uid){
+            nombreAuth=nombre;
+            actualizarIdentidad();
+            try{
+                await authApi.sendEmailVerification(u);
+                if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,"Cuenta creada. Revisa tu correo para verificarlo.");
+            }catch(err){
+                if(auth.currentUser?.uid===u.uid)mostrarVerificacion(u,"Cuenta creada. Puedes solicitar el correo de verificación desde aquí.");
+            }
+        }
+    }catch(err){
+        const codigo=err.code;
+        estadoLogin.textContent=codigo==="auth/email-already-in-use"?"Ya existe una cuenta con ese correo. Inicia sesión o restablece la contraseña.":
+            codigo==="auth/weak-password"?"Elige una contraseña más segura.":
+            codigo==="auth/invalid-email"?"Revisa tu dirección de correo electrónico.":
+            codigo==="auth/too-many-requests"?"Demasiados intentos. Espera un poco y vuelve a intentar.":
+            codigo==="auth/network-request-failed"?"No hay conexión con Firebase. Comprueba si se creó tu cuenta intentando iniciar sesión.":
+            "No se pudo crear la cuenta. Comprueba tus datos e intenta nuevamente.";
+    }finally{
+        $("claveRegistro").value="";$("confirmarRegistro").value="";
+        registrando=false;controlesAuth(false);controles();
+    }
+});
+
 $("formLogin").addEventListener("submit", async e => {
     e.preventDefault();
-    if (!auth || entrar.disabled) return;
-    entrar.disabled = true; reset.disabled = true;
+    if (!auth || entrar.disabled || autenticando || registrando) return;
+    controlesAuth(true);
     estadoLogin.textContent = "Iniciando sesión…";
     const email = $("correoLogin").value.trim();
     const password = $("claveLogin").value;
@@ -3112,7 +3345,7 @@ $("formLogin").addEventListener("submit", async e => {
         $("claveLogin").value = "";
     } catch (err) {
         estadoLogin.textContent = errorAuth(err);
-        entrar.disabled = false; reset.disabled = false;
+        controlesAuth(false);
     }
 });
 reset.addEventListener("click", async () => {
@@ -3127,7 +3360,7 @@ reset.addEventListener("click", async () => {
     } catch (err) { estadoLogin.textContent = "No se pudo solicitar el restablecimiento. Revisa la conexión."; }
 });
 salir.addEventListener("click", async () => {
-    if (busy || !auth) return;
+    if (busy || registrando || !auth) return;
     salir.disabled = true;
     main.inert = true;
     try { await authApi.signOut(auth); }
@@ -3149,11 +3382,17 @@ try {
         login.hidden = !!user;
         sesion.hidden = !user;
         $("claveLogin").value = "";
+        $("claveRegistro").value = ""; $("confirmarRegistro").value = "";
         if (!user) {
-            entrar.disabled = false; reset.disabled = false;
-            estadoLogin.textContent = "Usa el correo y la contraseña de tu usuario de Firebase.";
+            mostrarFormularioRegistro(false);
+            controlesAuth(false);
+            estadoLogin.textContent = "Inicia sesión o crea una cuenta nueva.";
             return;
         }
+        nombreAuth = typeof user.displayName==="string" ? user.displayName.slice(0,60) : "";
+        correoAuth = typeof user.email==="string" ? user.email : "";
+        actualizarIdentidad();
+        mostrarVerificacion(user);
         ref = api.doc(db, "usuarios", user.uid);
         estado.textContent = "Cargando tus datos privados…";
         controles();
@@ -3161,7 +3400,7 @@ try {
         unsubscribe = api.onSnapshot(ref, {includeMetadataChanges:true},
             snap => { if (g === generation) procesarSnapshot(snap); },
             err => { if (g === generation) falloLectura(err); });
-    }, err => { estadoLogin.textContent = errorAuth(err); entrar.disabled = false; });
+    }, err => { estadoLogin.textContent = errorAuth(err); controlesAuth(false); });
 } catch (e) {
     estadoLogin.textContent = "No se pudo iniciar Firebase. Revisa tu conexión y vuelve a cargar la página.";
     console.error("Firebase:", e.code || e.message);
