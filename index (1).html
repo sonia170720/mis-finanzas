@@ -1,0 +1,2929 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Finanzas</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    : 0;
+    font-family: Arial, sans-serif;
+    background: #fcfaf7;
+    color: #51465d;
+}
+
+header {
+    padding: 24px;
+    background: #e8ddef;
+    text-align: center;
+}
+
+header h1 { margin: 0; }
+[hidden] { display: none !important; }
+.auth-card { max-width: 440px; margin: 30px auto; padding: 24px; background:white; border-radius:22px; }
+.auth-card h2 { margin-top:0; }
+#sesion { max-width:900px; margin: 12px auto 0; padding: 0 20px; }
+#sesion .registro { margin:0; }
+.sesion-acciones { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.sesion-acciones button { flex:1 1 140px; margin:0; padding:10px; font-size:14px; }
+#estadoSync { overflow-wrap:anywhere; margin:0; }
+#estadoLogin { font-size:14px; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+#appMain[inert] { opacity:.72; pointer-events:none; }
+.transferencia-tarjeta { grid-column:1 / -1; min-height:auto; }
+
+
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+.balance {
+    background: #e8ddef;
+    border-radius: 22px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.balance h2 {
+    font-size: 36px;
+    margin: 12px 0;
+}
+
+.resumen {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.modulos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.tarjeta {
+    padding: 20px;
+    border-radius: 20px;
+    min-height: 140px;
+    cursor: pointer;
+    border: none;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+}
+
+.tarjeta:hover {
+    filter: brightness(0.97);
+}
+
+.tarjeta span { font-size: 28px; }
+
+.verde { background: #e2ebdf; }
+.rosa { background: #f5e1e4; }
+.amarillo { background: #f6ebd3; }
+.lila { background: #e8dff2; }
+.azul { background: #e2eaf4; }
+.beige { background: #f3e5dc; }
+
+.panel {
+    background: white;
+    border-radius: 20px;
+    padding: 22px;
+    margin-top: 20px;
+}
+
+label {
+    display: block;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd5e4;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fcfafc;
+    color: #51465d;
+}
+
+.boton {
+    background: #806594;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 13px;
+    width: 100%;
+    margin-top: 16px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.registro {
+    background: #f7f4f9;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.barra {
+    height: 10px;
+    background: #eee8f2;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progreso {
+    height: 100%;
+    background: #a6bfa2;
+}
+
+.aviso {
+    background: #f6ebd3;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    font-size: 13px;
+}
+
+@media (max-width: 400px) {
+    main { padding: 12px; }
+    .tarjeta { padding: 14px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Mis Finanzas</h1>
+    <p>Organiza tu dinero, construye tus metas.</p>
+</header>
+
+<section id="login" class="auth-card" aria-labelledby="tituloLogin">
+    <h2 id="tituloLogin">Inicia sesión</h2>
+    <form id="formLogin">
+        <label for="correoLogin">Correo electrónico</label>
+        <input id="correoLogin" type="email" autocomplete="username" required>
+        <label for="claveLogin">Contraseña</label>
+        <input id="claveLogin" type="password" autocomplete="current-password" required>
+        <button id="btnLogin" class="boton" type="submit" disabled>Entrar</button>
+    </form>
+    <button id="btnReset" class="boton" type="button" disabled>Restablecer contraseña</button>
+    <p id="estadoLogin" role="status" aria-live="polite">Conectando con Firebase…</p>
+</section>
+
+<section id="sesion" hidden>
+    <div class="registro">
+        <p id="estadoSync" role="status" aria-live="polite">Cargando datos…</p>
+        <div class="sesion-acciones">
+            <button class="boton" id="btnRefrescar" type="button">Actualizar datos</button>
+            <button class="boton" id="btnBackup" type="button" disabled>Descargar copia</button>
+            <button class="boton" id="btnSalir" type="button">Cerrar sesión</button>
+        </div>
+    </div>
+</section>
+
+<main id="appMain" hidden inert>
+
+<div id="inicio">
+
+    <h2>¡Hola, Sonia!</h2>
+    <p>Bienvenida a tu espacio financiero.</p>
+
+
+
+    <section class="balance">
+        <p>Balance disponible</p>
+        <h2 id="balance">$0</h2>
+
+        <div class="resumen">
+            <div>
+                <p>Ingresos</p>
+                <strong id="ingresos">$0</strong>
+            </div>
+            <div>
+                <p>Gastos</p>
+                <strong id="gastos">$0</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="modulos">
+
+        <button class="tarjeta verde"
+            onclick="abrir('cuentas')">
+            <span>👛</span>
+            <h3>Mis cuentas</h3>
+            <p>Administra tu dinero.</p>
+        </button>
+
+        <button class="tarjeta rosa"
+            onclick="abrir('presupuestos')">
+            <span>📊</span>
+            <h3>Presupuestos</h3>
+            <p>Organiza tus gastos.</p>
+        </button>
+
+        <button class="tarjeta amarillo"
+            onclick="abrir('ahorros')">
+            <span>🪙</span>
+            <h3>Mis ahorros</h3>
+            <p>Alcanza tus metas.</p>
+        </button>
+
+        <button class="tarjeta lila"
+            onclick="abrir('emprendimientos')">
+            <span>🛍️</span>
+            <h3>Emprendimientos</h3>
+            <p>Controla ventas y ganancias.</p>
+        </button>
+
+        <button class="tarjeta azul"
+            onclick="abrir('deudas')">
+            <span>📅</span>
+            <h3>Mis deudas</h3>
+            <p>Organiza tus pagos.</p>
+        </button>
+        <button class="tarjeta beige"
+            onclick="abrir('movimientos')">
+            <span>🧾</span>
+            <h3>Movimientos</h3>
+            <p>Consulta ingresos y gastos.</p>
+        </button>
+
+        <button class="tarjeta lila transferencia-tarjeta" onclick="abrir('transferencias')">
+            <span>🔄</span>
+            <h3>Transferencias</h3>
+            <p>Transfiere entre cuentas y calcula el 4×1000.</p>
+        </button>
+    </section>
+
+    <button class="boton"
+        onclick="abrir('movimientos')">
+        + Registrar movimiento
+    </button>
+
+</div>
+
+<section id="contenido" class="panel" hidden>
+
+    <button class="boton" onclick="volver()">
+        ← Volver al inicio
+    </button>
+
+    <div id="formulario"></div>
+
+</section>
+
+</main>
+
+<footer>Mis Finanzas · Mi espacio financiero personal</footer>
+
+<script>
+
+"use strict";
+
+// Configuración general de Mis Finanzas
+const finanzas = {
+    cuentas: [],
+    movimientos: [],
+    presupuestos: [],
+    ahorros: [],
+    productos: [],
+    ventas: [],
+    deudas: [],
+    gastosNegocio: [],
+    metaGanancia: 0
+};
+
+// Formato de pesos colombianos
+function moneda(valor) {
+    return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    }).format(valor);
+}
+
+// Calcular el 4x1000
+function calcular4x1000(valor) {
+    return Math.round(valor * 0.004 * 100) / 100;
+}
+
+// Calcular ingresos
+function totalIngresos() {
+    return finanzas.movimientos
+        .filter(m => m.tipo === "ingreso")
+        .reduce((total, m) => total + m.valor, 0);
+}
+
+// Calcular gastos
+function totalGastos() {
+    return finanzas.movimientos
+        .filter(m => m.tipo === "gasto")
+        .reduce((total, m) => total + m.valor, 0);
+}
+
+// Calcular saldo de una cuenta
+function saldoCuenta(cuenta) {
+    return finanzas.movimientos.reduce((saldo, m) => {
+        if (m.cuenta === cuenta.id) {
+            if (m.tipo === "ingreso") saldo += m.valor;
+            if (m.tipo === "gasto") saldo -= m.valor;
+            if (m.tipo === "transferencia") saldo -= m.valor;
+        }
+        if (m.tipo === "transferencia" &&
+            m.destino === cuenta.id) {
+            saldo += m.valor;
+        }
+        return saldo;
+    }, cuenta.saldoInicial);
+}
+
+// Calcular balance general
+function balanceDisponible() {
+    return finanzas.cuentas.reduce(
+        (total, cuenta) => total + saldoCuenta(cuenta), 0
+    );
+}
+
+// Calcular presupuesto restante
+function presupuestoRestante(presupuesto) {
+    const gastos = finanzas.movimientos
+        .filter(m =>
+            m.tipo === "gasto" &&
+            m.categoria === presupuesto.categoria &&
+            m.fecha.slice(0, 7) === presupuesto.mes
+        )
+        .reduce((total, m) => total + m.valor, 0);
+
+    return presupuesto.monto - gastos;
+}
+
+// Calcular progreso de ahorro
+function progresoAhorro(ahorro) {
+    if (ahorro.meta <= 0) return 0;
+    return (ahorro.acumulado / ahorro.meta) * 100;
+}
+
+// Calcular ganancias de una venta
+function gananciaVenta(venta) {
+    return venta.ingreso - venta.costo - venta.gastos;
+}
+
+// Calcular ganancias totales
+function gananciasTotales() {
+    return finanzas.ventas.reduce(
+        (total, venta) => total + gananciaVenta(venta), 0
+    );
+}
+
+// Calcular inventario disponible
+function inventarioDisponible(producto) {
+    const vendidos = finanzas.ventas
+        .filter(v => v.producto === producto.id)
+        .reduce((total, v) => total + v.cantidad, 0);
+
+    return producto.cantidadInicial - vendidos;
+}
+
+// Calcular deuda pendiente
+function deudaPendiente(deuda) {
+    return deuda.monto - deuda.pagado;
+}
+
+console.log("Mis Finanzas: funciones básicas cargadas.");
+
+</script>
+
+<script>
+
+const formulario = document.getElementById("formulario");
+let seccionActual = "inicio";
+
+function actualizar() {
+    document.getElementById("balance").textContent =
+        moneda(balanceDisponible() - finanzas.ahorros.reduce(
+    (total, a) => total + a.acumulado, 0
+));
+
+    document.getElementById("ingresos").textContent =
+        moneda(totalIngresos());
+
+    document.getElementById("gastos").textContent =
+        moneda(totalGastos());
+}
+
+function volver() {
+    seccionActual = "inicio";
+    document.getElementById("inicio").hidden = false;
+    document.getElementById("contenido").hidden = true;
+    actualizar();
+}
+
+function valor(id) {
+    return document.getElementById(id).value.trim();
+}
+
+function numero(id) {
+    return Number(valor(id));
+}
+
+function seguro(texto) {
+    const div = document.createElement("div");
+    div.textContent = String(texto);
+    return div.innerHTML;
+}
+
+function abrir(seccion) {
+    seccionActual = seccion;
+
+    document.getElementById("inicio").hidden = true;
+    document.getElementById("contenido").hidden = false;
+
+    if (seccion === "cuentas") {
+
+        formulario.innerHTML = `
+            <h2>👛 Mis cuentas</h2>
+
+            <label>Nombre de la cuenta</label>
+            <input id="nombreCuenta"
+                placeholder="Ejemplo: Nequi">
+
+            <label>Saldo inicial</label>
+            <input id="saldoInicial"
+                type="number" min="0" placeholder="0">
+
+            <button class="boton" onclick="agregarCuenta()">
+                + Agregar cuenta
+            </button>
+
+            <h3>Mis cuentas registradas</h3>
+
+            ${finanzas.cuentas.map(c => `
+                <div class="registro">
+                    <strong>${seguro(c.nombre)}</strong>
+                    <p>Saldo total: ${moneda(saldoCuenta(c))}</p>
+                    <p>Reservado en ahorros: ${moneda(reservadoCuenta(c.id))}</p>
+                    <p><strong>Disponible: ${moneda(saldoCuenta(c) - reservadoCuenta(c.id))}</strong></p>
+                    
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarCuenta('${c.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarCuenta('${c.id}')">
+    🗑️ Eliminar
+</button>
+                </div>
+            `).join("")}
+        `;
+    }
+
+    else if (seccion === "movimientos") {
+
+        formulario.innerHTML = `
+            <h2>🧾 Movimientos</h2>
+
+            <label>Tipo de movimiento</label>
+            <select id="tipo">
+                <option value="ingreso">Ingreso</option>
+                <option value="gasto">Gasto</option>
+            </select>
+
+            <label>Cuenta</label>
+            <select id="cuenta">
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+            </select>
+
+            <label>Descripción</label>
+            <input id="descripcion"
+                placeholder="Ejemplo: Almuerzo">
+
+            <label>Categoría</label>
+            <input id="categoria"
+                placeholder="Ejemplo: Alimentación">
+
+            <label>Valor</label>
+            <input id="monto" type="number" min="1">
+
+            <label>Fecha</label>
+            <input id="fecha" type="date">
+
+            <button class="boton"
+                onclick="agregarMovimiento()">
+                Guardar movimiento
+            </button>
+
+            <h3>Historial</h3>
+
+            ${finanzas.movimientos.slice().reverse().map(m => `
+                <div class="registro">
+                    <strong>${seguro(m.descripcion)}</strong>
+                    <p>${seguro(m.categoria)}</p>
+                    
+<p style="color:${m.tipo === "transferencia"
+    ? "#496e9b"
+    : m.tipo === "gasto"
+    ? "#b45353"
+    : "#467553"};">
+
+    ${m.tipo === "transferencia"
+        ? "🔄 Transferencia"
+        : m.tipo === "gasto"
+        ? "−"
+        : "+"}
+
+    ${moneda(m.valor)}
+</p>
+
+${m.tipo === "transferencia" ? `
+    <p>
+        Desde: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.cuenta
+        )?.nombre || "Cuenta de origen")}
+    </p>
+
+    <p>
+        Hacia: ${seguro(finanzas.cuentas.find(
+            c => c.id === m.destino
+        )?.nombre || "Cuenta de destino")}
+    </p>
+` : ""}
+
+                    <small>${seguro(m.fecha)}</small>
+                    
+${!movimientoVinculado(m) ? `
+
+    <button class="boton"
+        style="background:#dfe8f2;color:#51465d;"
+        onclick="editarMovimiento('${m.id}')">
+        ✏️ Editar
+    </button>
+
+    <button class="boton"
+        style="background:#f4dfe2;color:#51465d;"
+        onclick="eliminarMovimiento('${m.id}')">
+        🗑️ Eliminar
+    </button>
+
+` : ""}
+                </div>
+            `).join("")}
+        `;
+
+        const hoy = new Date();
+        hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+
+        document.getElementById("fecha").value =
+            hoy.toISOString().slice(0, 10);
+    }
+    
+    
+    else if (seccion === "transferencias") {
+
+        formulario.innerHTML = `
+
+            <h2>🔄 Transferencias entre cuentas</h2>
+
+            <label>Cuenta de origen</label>
+
+            <select id="origenTransferencia">
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)} -
+                        ${moneda(saldoCuenta(c) -
+                        reservadoCuenta(c.id))}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <label>Cuenta de destino</label>
+
+            <select id="destinoTransferencia">
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <label>Monto de la transferencia</label>
+
+            <input id="montoTransferencia"
+                type="number" min="1"
+                placeholder="Ejemplo: 600000"
+                oninput="resumenTransferencia()">
+
+            <label>¿Aplica el 4x1000?</label>
+
+            <select id="impuestoTransferencia"
+                onchange="resumenTransferencia()">
+
+                <option value="no">No</option>
+                <option value="si">Sí</option>
+
+            </select>
+
+            <label>Comisiones adicionales</label>
+
+            <input id="comisionTransferencia"
+                type="number" min="0" value="0"
+                oninput="resumenTransferencia()">
+
+            <label>Descripción (opcional)</label>
+
+            <input id="descripcionTransferencia"
+                placeholder="Ejemplo: Pasar dinero a Nequi">
+
+            <label>Fecha de la transferencia</label>
+
+            <input id="fechaTransferencia"
+                type="date">
+
+            <div class="registro"
+                style="background:#e9e1f0;">
+
+                <h3>Resumen de la transferencia</h3>
+
+                <p>Valor transferido:
+                    <strong id="resumenMonto">$0</strong>
+                </p>
+
+                <p>4x1000:
+                    <strong id="resumenImpuesto">$0</strong>
+                </p>
+
+                <p>Comisiones:
+                    <strong id="resumenComision">$0</strong>
+                </p>
+
+                <p>Total descontado:</p>
+
+                <h2 id="resumenTotal">$0</h2>
+
+                <p>Dinero recibido:
+                    <strong id="resumenRecibido">$0</strong>
+                </p>
+
+            </div>
+
+            <button class="boton"
+                onclick="registrarTransferencia()">
+                Registrar transferencia
+            </button>
+
+            <h3>Historial de transferencias</h3>
+
+            ${finanzas.movimientos
+                .filter(m => m.tipo === "transferencia")
+                .slice().reverse().map(m => `
+
+                <div class="registro">
+
+                    <strong>
+                        ${seguro(finanzas.cuentas.find(
+                            c => c.id === m.cuenta
+                        )?.nombre || "Cuenta de origen")}
+
+                        →
+
+                        ${seguro(finanzas.cuentas.find(
+                            c => c.id === m.destino
+                        )?.nombre || "Cuenta de destino")}
+                    </strong>
+
+                    <p>Monto: ${moneda(m.valor)}</p>
+
+                    <p>4x1000:
+                        ${moneda(m.impuesto || 0)}</p>
+
+                    <p>Comisiones:
+                        ${moneda(m.comision || 0)}</p>
+
+                    <p>${seguro(m.descripcion || "")}</p>
+
+                    <small>${seguro(m.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarTransferencia('${m.id}')">
+    🗑️ Eliminar transferencia
+</button>
+
+                </div>
+
+            `).join("")}
+
+        `;
+
+        const hoy = new Date();
+
+        document.getElementById("fechaTransferencia").value =
+            new Date(hoy.getTime() -
+            hoy.getTimezoneOffset() * 60000)
+            .toISOString().slice(0, 10);
+    }
+
+    else if (seccion === "deudas") {
+
+        const pendiente = finanzas.deudas.reduce(
+            (t, d) => t + deudaPendiente(d), 0
+        );
+
+        const pagado = finanzas.deudas.reduce(
+            (t, d) => t + d.pagado, 0
+        );
+
+        formulario.innerHTML = `
+
+            <h2>📅 Mis deudas</h2>
+
+            <div class="balance"
+                style="background:#dfe8f2;">
+
+                <p>Total de deudas pendientes</p>
+                <h2>${moneda(pendiente)}</h2>
+                <p>Total pagado: ${moneda(pagado)}</p>
+
+            </div>
+
+            <h3>Registrar deuda</h3>
+
+            <label>Nombre de la deuda</label>
+            <input id="nombreDeuda"
+                placeholder="Ejemplo: ICETEX">
+
+            <label>Tipo de deuda</label>
+            <select id="tipoDeuda">
+                <option>Crédito educativo</option>
+                <option>Préstamo personal</option>
+                <option>Tarjeta de crédito</option>
+                <option>Compra a cuotas</option>
+                <option>Otra deuda</option>
+            </select>
+
+            <label>Monto total de la deuda</label>
+            <input id="montoDeuda"
+                type="number" min="1">
+
+            <label>Dinero abonado anteriormente</label>
+            <input id="pagadoDeuda"
+                type="number" min="0" value="0">
+
+            <label>Valor de la cuota mensual</label>
+            <input id="cuotaDeuda"
+                type="number" min="0" value="0">
+
+            <label>Fecha del próximo pago</label>
+            <input id="fechaDeuda" type="date">
+
+            <button class="boton"
+                onclick="crearDeuda()">
+                + Registrar deuda
+            </button>
+
+            <h3>Mis deudas registradas</h3>
+
+            ${finanzas.deudas.map(d => `
+
+                <div class="registro"
+                    style="background:#e8edf5;">
+
+                    <h3>${seguro(d.nombre)}</h3>
+
+                    <p>${seguro(d.tipo)}</p>
+
+                    <p>Deuda inicial:
+                        ${moneda(d.monto)}</p>
+
+                    <p>Total abonado:
+                        ${moneda(d.pagado)}</p>
+
+                    <p>Saldo pendiente:
+                        <strong>
+                        ${moneda(deudaPendiente(d))}
+                        </strong>
+                    </p>
+
+                    <div class="barra">
+                        <div class="progreso"
+                            style="width:${Math.min(100,
+                            d.pagado / d.monto * 100)}%">
+                        </div>
+                    </div>
+
+                    <p>Progreso:
+                        ${(d.pagado / d.monto *
+                        100).toFixed(2)}%
+                    </p>
+
+                    <p>Cuota mensual:
+                        ${moneda(d.cuota)}</p>
+
+                    <p>Próximo pago:
+                        ${seguro(d.fecha || "Sin fecha")}
+                    </p>
+
+                    ${deudaPendiente(d) > 0 ? `
+
+                        
+                        <p>
+                            <strong>${estadoDeuda(d)}</strong>
+                        </p>
+
+                        <label>Actualizar próxima fecha de pago</label>
+
+                        <input type="date"
+                            id="nuevaFechaDeuda-${d.id}"
+                            value="${seguro(d.fecha || "")}">
+
+                        <button class="boton"
+                            onclick="cambiarFechaDeuda('${d.id}')">
+                            Actualizar fecha
+                        </button>
+
+                        <label>Cuenta desde la que pagarás</label>
+
+                        <select id="cuentaDeuda-${d.id}">
+
+                            <option value="">
+                                Selecciona una cuenta
+                            </option>
+
+                            ${finanzas.cuentas.map(c => `
+                                <option value="${c.id}">
+                                    ${seguro(c.nombre)}
+                                </option>
+                            `).join("")}
+
+                        </select>
+
+                        <label>Valor del abono</label>
+
+                        <input id="abonoDeuda-${d.id}"
+                            type="number" min="1">
+
+                        <button class="boton"
+                            onclick="abonarDeuda('${d.id}')">
+                            Registrar abono
+                        </button>
+
+                    ` : `
+                        <p>✅ Deuda completamente pagada</p>
+                    `}
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarDeuda('${d.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarDeuda('${d.id}')">
+    🗑️ Eliminar
+</button>
+                    <h4>Historial de pagos</h4>
+
+                    ${(d.pagos || []).slice().reverse()
+                        .map(p => `
+
+                        <p>${seguro(p.fecha)}:
+                            ${moneda(p.monto)}</p>
+
+                    `).join("")}
+
+                </div>
+
+            `).join("")}
+
+        `;
+    }
+
+    else if (seccion === "emprendimientos") {
+
+        const inversion = finanzas.productos.reduce(
+            (t, p) => t + p.costo * p.cantidadInicial, 0
+        );
+
+        const ingresos = finanzas.ventas.reduce(
+            (t, v) => t + v.ingreso, 0
+        );
+
+        formulario.innerHTML = `
+            <h2>🛍️ Mis emprendimientos</h2>
+
+            <div class="balance">
+                <p>Ganancia neta sobre lo vendido</p>
+                <h2>${moneda(gananciaNetaNegocio())}</h2>
+                <p>Costo del inventario comprado: ${moneda(inversion)}</p>
+                <p>Ventas: ${moneda(ingresos)}</p>
+                
+                <p>Gastos generales:
+                    ${moneda(gastosGeneralesNegocio())}
+                </p>
+
+                <p>Dinero recuperado de la inversión:
+                    ${moneda(Math.min(inversion,
+                    dineroRecuperadoNegocio()))}
+                </p>
+
+                <p>Inversión pendiente por recuperar:
+                    ${moneda(Math.max(0, inversion -
+                    dineroRecuperadoNegocio()))}
+                </p>
+
+            </div>
+
+           
+            <div class="registro" style="background:#e3ecdf;">
+
+                <h3>🎯 Meta de ganancias</h3>
+
+                <label>Meta que deseas alcanzar</label>
+
+                <input id="metaGanancia"
+                    type="number"
+                    min="1"
+                    value="${finanzas.metaGanancia || ""}"
+                    placeholder="Ejemplo: 250000">
+
+                <button class="boton"
+                    onclick="guardarMetaGanancia()">
+                    Guardar meta
+                </button>
+
+                <p>Ganancia acumulada:
+                    <strong>${moneda(gananciaNetaNegocio())}</strong>
+                </p>
+
+                <p>Meta establecida:
+                    ${moneda(finanzas.metaGanancia || 0)}
+                </p>
+
+                <div class="barra">
+                    <div class="progreso"
+                        style="width:${finanzas.metaGanancia
+                        ? Math.max(0, Math.min(100,
+                        gananciaNetaNegocio() /
+                        finanzas.metaGanancia * 100))
+                        : 0}%">
+                    </div>
+                </div>
+
+                <p>Progreso: ${finanzas.metaGanancia
+                    ? (gananciaNetaNegocio() /
+                    finanzas.metaGanancia * 100).toFixed(2)
+                    : 0}%</p>
+
+                <p>Dinero faltante:
+                    <strong>${moneda(Math.max(0,
+                    (finanzas.metaGanancia || 0) -
+                    gananciaNetaNegocio()))}</strong>
+                </p>
+
+            </div>
+
+            <h3>Registrar producto</h3>
+
+            <label>Emprendimiento</label>
+            <input id="negocio"
+                placeholder="Ejemplo: Diletto">
+
+            <label>Producto o sabor</label>
+            <input id="productoNombre"
+                placeholder="Ejemplo: Red Velvet">
+
+            <label>Cantidad inicial</label>
+            <input id="productoCantidad"
+                type="number" min="1">
+
+            <label>Costo por unidad</label>
+            <input id="productoCosto"
+                type="number" min="0">
+
+            <label>Precio individual</label>
+            <input id="precioIndividual"
+                type="number" min="1">
+
+            <button class="boton"
+                onclick="crearProducto()">
+                + Agregar producto
+            </button>
+
+            <h3>Registrar venta</h3>
+
+            <label>Selecciona las cantidades por sabor</label>
+
+            ${finanzas.productos.map(p => `
+                <div class="registro">
+                    <strong>${seguro(p.negocio)} -
+                    ${seguro(p.nombre)}</strong>
+                    <p>Disponibles:
+                    ${inventarioDisponible(p)}</p>
+                    <p>Precio individual:
+                    ${moneda(p.precio)}</p>
+
+                    <input type="number"
+                        id="venta-${p.id}"
+                        min="0"
+                        max="${inventarioDisponible(p)}"
+                        value="0">
+                </div>
+            `).join("")}
+
+            <label>Tipo de venta</label>
+            <select id="tipoVenta">
+                <option>Individual</option>
+                <option>Dúo</option>
+                <option>Trío</option>
+                <option>Personalizada</option>
+            </select>
+            
+            <label>Cuenta donde recibiste el dinero</label>
+
+            <select id="cuentaVenta">
+
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <label>Precio total de la venta</label>
+            <input id="precioVenta"
+                type="number" min="1">
+
+            <label>Gastos adicionales de esta venta</label>
+            <input id="gastoVenta"
+                type="number" min="0" value="0">
+
+            <label>Cuenta desde la que pagaste esos gastos</label>
+            <select id="cuentaGastoVenta">
+                <option value="">La misma cuenta donde recibiste la venta</option>
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">${seguro(c.nombre)}</option>
+                `).join("")}
+            </select>
+            <p class="aviso">No vuelvas a registrar estos mismos gastos en Inversiones y gastos.</p>
+
+            <button class="boton"
+                onclick="registrarVenta()">
+                Guardar venta
+            </button>
+
+            
+            <h3>💰 Inversiones y gastos</h3>
+
+            <label>Emprendimiento</label>
+            <input id="negocioGasto"
+                placeholder="Ejemplo: Diletto">
+
+            <p class="aviso">Registra aquí únicamente pagos que todavía no hayas descontado de tus cuentas. Si ya los pagaste antes del saldo inicial, no los vuelvas a registrar.</p>
+            <label>Tipo de desembolso</label>
+            <select id="tipoGastoNegocio">
+                <option value="inversion">
+                    Inversión en inventario
+                </option>
+                <option value="gasto">
+                    Gasto adicional
+                </option>
+            </select>
+
+            <label>Descripción</label>
+            <input id="descripcionGastoNegocio"
+                placeholder="Ejemplo: Transporte o compra de alfajores">
+
+            <label>Valor pagado</label>
+            <input id="montoGastoNegocio"
+                type="number" min="1">
+
+            <label>Cuenta desde la que pagaste</label>
+            <select id="cuentaGastoNegocio">
+
+                <option value="">
+                    Selecciona una cuenta
+                </option>
+
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+
+            </select>
+
+            <button class="boton"
+                onclick="registrarGastoNegocio()">
+                Guardar desembolso
+            </button>
+
+            <h3>Historial de inversiones y gastos</h3>
+
+            ${(finanzas.gastosNegocio || [])
+                .slice().reverse().map(g => `
+
+                <div class="registro">
+                    <strong>${seguro(g.negocio)}</strong>
+                    <p>${g.tipo === "inversion"
+                        ? "Inversión" : "Gasto adicional"}</p>
+                    <p>${seguro(g.descripcion)}</p>
+                    <p>Valor: ${moneda(g.monto)}</p>
+                    <small>${seguro(g.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarGastoNegocio('${g.id}')">
+    🗑️ Eliminar desembolso
+</button>
+                </div>
+
+            `).join("")}
+
+            <h3>Inventario disponible</h3>
+
+            ${finanzas.productos.map(p => `
+                <div class="registro">
+                    <strong>${seguro(p.negocio)} -
+                    ${seguro(p.nombre)}</strong>
+                    <p>Disponibles:
+                    ${inventarioDisponible(p)}
+                    de ${p.cantidadInicial}</p>
+                    <p>Costo unitario:
+                    ${moneda(p.costo)}</p>
+                    <button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarProducto('${p.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarProducto('${p.id}')">
+    🗑️ Eliminar
+</button>
+                </div>
+            `).join("")}
+
+            <h3>Historial de ventas</h3>
+
+            ${finanzas.ventas.slice().reverse().map(v => `
+                <div class="registro">
+                    <strong>${seguro(v.nombre)}</strong>
+                    <p>Tipo: ${seguro(v.tipo)}</p>
+                    <p>Unidades: ${v.cantidad}</p>
+                    <p>Ingreso: ${moneda(v.ingreso)}</p>
+                    <p>Costo: ${moneda(v.costo)}</p>
+                    <p>Ganancia:
+                    ${moneda(gananciaVenta(v))}</p>
+                    <small>${seguro(v.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarVenta('${v.id}')">
+    🗑️ Eliminar venta
+</button>
+                </div>
+            `).join("")}
+        `;
+    }
+
+    else if (seccion === "ahorros") {
+
+        const total = finanzas.ahorros.reduce(
+            (suma, a) => suma + a.acumulado, 0
+        );
+
+        formulario.innerHTML = `
+            <h2>🪙 Mis ahorros</h2>
+
+            <div class="balance">
+                <p>Total ahorrado</p>
+                <h2>${moneda(total)}</h2>
+            </div>
+
+            <h3>Crear nueva alcancía</h3>
+
+            <label>Nombre de la alcancía</label>
+            <input id="nombreAhorro"
+                placeholder="Ejemplo: Universidad">
+
+            <label>Meta de ahorro</label>
+            <input id="metaAhorro"
+                type="number" min="1">
+
+            <label>Cuenta vinculada</label>
+            <select id="cuentaAhorro">
+                <option value="">${finanzas.cuentas.length ? "Selecciona una cuenta" : "Primero crea una cuenta en Mis cuentas"}</option>
+                ${finanzas.cuentas.map(c => `
+                    <option value="${c.id}">
+                        ${seguro(c.nombre)}
+                    </option>
+                `).join("")}
+            </select>
+
+            <button class="boton"
+                onclick="crearAhorro()">
+                + Crear alcancía
+            </button>
+
+            <h3>Mis alcancías</h3>
+
+            ${finanzas.ahorros.map(a => `
+                <div class="registro">
+                    <h3>🪙 ${seguro(a.nombre)}</h3>
+
+                    <h2>${moneda(a.acumulado)}</h2>
+
+                    <p>Meta: ${moneda(a.meta)}</p>
+
+                    <div class="barra">
+                        <div class="progreso"
+                            style="width:${Math.min(100,
+                            progresoAhorro(a))}%">
+                        </div>
+                    </div>
+
+                    <p>Progreso:
+                        ${progresoAhorro(a).toFixed(1)}%
+                    </p>
+
+                    <p>Faltan:
+                        ${moneda(Math.max(0,
+                        a.meta - a.acumulado))}
+                    </p>
+
+                    <button class="boton"
+                        onclick="abonarAhorro('${a.id}')">
+                        + Abonar dinero
+                    </button>
+
+                    <button class="boton"
+                        onclick="retirarAhorro('${a.id}')">
+                        Retirar dinero
+                    </button>
+                    <button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarAhorro('${a.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarAhorro('${a.id}')">
+    🗑️ Eliminar
+</button>
+                </div>
+            `).join("")}
+        `;
+    }
+
+    else if (seccion === "presupuestos") {
+
+        formulario.innerHTML = `
+            <h2>📊 Mis presupuestos</h2>
+
+            <label>Categoría</label>
+            <input id="nombrePresupuesto"
+                placeholder="Ejemplo: Alimentación">
+
+            <label>Presupuesto asignado</label>
+            <input id="montoPresupuesto"
+                type="number" min="1">
+
+            <label>Mes</label>
+            <input id="mesPresupuesto" type="month">
+
+            <button class="boton"
+                onclick="agregarPresupuesto()">
+                + Crear presupuesto
+            </button>
+
+            <h3>Mis presupuestos registrados</h3>
+
+            ${finanzas.presupuestos.map(p => {
+
+                const restante = presupuestoRestante(p);
+                const gastado = p.monto - restante;
+                const porcentaje = Math.min(
+                    100, Math.max(0, gastado / p.monto * 100)
+                );
+
+                return `
+                    <div class="registro">
+                        <strong>${seguro(p.categoria)}</strong>
+                        <p>Mes: ${seguro(p.mes)}</p>
+                        <p>Asignado: ${moneda(p.monto)}</p>
+                        <p>Gastado: ${moneda(gastado)}</p>
+                        <p>Disponible: ${moneda(restante)}</p>
+
+                        <div class="barra">
+                            <div class="progreso"
+                                style="width:${porcentaje}%">
+                            </div>
+                        </div>
+                        
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarPresupuesto('${p.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarPresupuesto('${p.id}')">
+    🗑️ Eliminar
+</button>
+                    </div>
+                `;
+            }).join("")}
+        `;
+
+        const hoy = new Date();
+        hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+
+        document.getElementById("mesPresupuesto").value =
+            hoy.toISOString().slice(0, 7);
+    }
+
+    else {
+
+        const nombres = {
+            ahorros: "🪙 Mis ahorros",
+            emprendimientos: "🛍️ Emprendimientos",
+            deudas: "📅 Mis deudas"
+        };
+
+        formulario.innerHTML = `
+            <h2>${nombres[seccion]}</h2>
+            <p>Este apartado estará disponible
+            en la siguiente etapa.</p>
+        `;
+    }
+
+    window.scrollTo(0, 0);
+}
+
+
+function gastosGeneralesNegocio() {
+
+    return (finanzas.gastosNegocio || [])
+        .filter(g => g.tipo === "gasto")
+        .reduce((total, g) => total + g.monto, 0);
+}
+
+
+function gananciaNetaNegocio() {
+
+    return gananciasTotales() -
+        gastosGeneralesNegocio();
+}
+  
+function dineroRecuperadoNegocio() {
+
+    const ventas = finanzas.ventas.reduce(
+        (total, v) => total + v.ingreso, 0
+    );
+
+    const gastosVentas = finanzas.ventas.reduce(
+        (total, v) => total + v.gastos, 0
+    );
+
+    return Math.max(0, ventas -
+        gastosVentas - gastosGeneralesNegocio());
+}
+
+function registrarGastoNegocio() {
+
+    const negocio = valor("negocioGasto");
+    const tipo = valor("tipoGastoNegocio");
+    const descripcion = valor("descripcionGastoNegocio");
+    const monto = numero("montoGastoNegocio");
+    const cuenta = valor("cuentaGastoNegocio");
+
+    if (!negocio || !descripcion || !cuenta ||
+        !Number.isFinite(monto) || monto <= 0) {
+
+        alert("Completa correctamente todos los datos.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Selecciona una cuenta válida.");
+        return;
+    }
+
+    if (monto > saldoCuenta(cuentaElegida) -
+        reservadoCuenta(cuenta)) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const hoy = new Date();
+
+    const fecha = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    const id = crypto.randomUUID();
+
+    if (!finanzas.gastosNegocio) {
+        finanzas.gastosNegocio = [];
+    }
+
+    finanzas.gastosNegocio.push({
+        id: id,
+        negocio: negocio,
+        tipo: tipo,
+        descripcion: descripcion,
+        monto: monto,
+        cuenta: cuenta,
+        fecha: fecha
+    });
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        gastoNegocioId: id,
+        tipo: "gasto",
+        cuenta: cuenta,
+        descripcion: negocio + " - " + descripcion,
+        categoria: "emprendimientos",
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function guardarMetaGanancia() {
+
+    const meta = numero("metaGanancia");
+
+    if (!Number.isFinite(meta) || meta <= 0) {
+        alert("Ingresa una meta de ganancias válida.");
+        return;
+    }
+
+    finanzas.metaGanancia = meta;
+
+    abrir("emprendimientos");
+}
+
+function eliminarVenta(id) {
+
+    const venta = finanzas.ventas.find(
+        v => v.id === id
+    );
+
+    if (!venta || !venta.ventaId) return;
+
+    if (!confirm(
+        "¿Eliminar la venta completa y devolver los productos al inventario?"
+    )) return;
+
+    const ventasAnteriores = finanzas.ventas.slice();
+    const movimientosAnteriores = finanzas.movimientos.slice();
+
+    finanzas.ventas = finanzas.ventas.filter(
+        v => v.ventaId !== venta.ventaId
+    );
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.ventaId !== venta.ventaId
+    );
+
+    if (!saldosValidos()) {
+        finanzas.ventas = ventasAnteriores;
+        finanzas.movimientos = movimientosAnteriores;
+
+        alert("No hay saldo suficiente para revertir la venta.");
+        return;
+    }
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function eliminarGastoNegocio(id) {
+
+    if (!confirm("¿Eliminar este desembolso?")) return;
+
+    finanzas.gastosNegocio = (finanzas.gastosNegocio || [])
+        .filter(g => g.id !== id);
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.gastoNegocioId !== id
+    );
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function editarProducto(id) {
+
+    const p = finanzas.productos.find(
+        p => p.id === id
+    );
+
+    if (!p) return;
+
+    const nombre = prompt(
+        "Nombre del producto:", p.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Precio individual:", p.precio
+    );
+
+    if (entrada === null) return;
+
+    const precio = Number(entrada);
+
+    if (!Number.isFinite(precio) || precio <= 0) {
+        alert("Ingresa un precio válido.");
+        return;
+    }
+
+    p.nombre = nombre.trim();
+    p.precio = precio;
+
+    abrir("emprendimientos");
+}
+
+function eliminarProducto(id) {
+
+    if (finanzas.ventas.some(
+        v => v.producto === id
+    )) {
+        alert("Este producto tiene ventas registradas.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar este producto?")) return;
+
+    finanzas.productos = finanzas.productos.filter(
+        p => p.id !== id
+    );
+
+    abrir("emprendimientos");
+}
+
+function eliminarTransferencia(id) {
+
+    const transferencia = finanzas.movimientos.find(
+        m => m.id === id && m.tipo === "transferencia"
+    );
+
+    if (!transferencia) return;
+
+    if (!confirm(
+        "¿Deseas eliminar y revertir esta transferencia?"
+    )) return;
+
+    const anteriores = finanzas.movimientos.slice();
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.id !== id && m.transferenciaId !== id
+    );
+
+    if (!saldosValidos()) {
+
+        finanzas.movimientos = anteriores;
+
+        alert("No puedes revertirla porque el saldo disponible es insuficiente.");
+        return;
+    }
+
+    actualizar();
+    abrir("transferencias");
+}
+
+function editarDeuda(id) {
+
+    const d = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!d) return;
+
+    const nombre = prompt(
+        "Nuevo nombre:", d.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Monto total de la deuda:", d.monto
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    const entradaCuota = prompt(
+        "Valor de la cuota mensual:", d.cuota
+    );
+
+    if (entradaCuota === null) return;
+
+    const cuota = Number(entradaCuota);
+
+    if (!Number.isFinite(monto) ||
+        monto <= 0 || monto < d.pagado ||
+        !Number.isFinite(cuota) || cuota < 0) {
+
+        alert("Revisa los valores ingresados.");
+        return;
+    }
+
+    d.nombre = nombre.trim();
+    d.monto = monto;
+    d.cuota = cuota;
+
+    abrir("deudas");
+}
+
+function eliminarDeuda(id) {
+
+    const d = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!d) return;
+
+    if ((d.pagos || []).length > 0 ||
+        finanzas.movimientos.some(m => m.deudaId === id)) {
+
+        alert("Esta deuda tiene pagos registrados.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar esta deuda?")) return;
+
+    finanzas.deudas = finanzas.deudas.filter(
+        d => d.id !== id
+    );
+
+    abrir("deudas");
+}
+
+function editarPresupuesto(id) {
+
+    const p = finanzas.presupuestos.find(
+        p => p.id === id
+    );
+
+    if (!p) return;
+
+    const entrada = prompt(
+        "Nuevo presupuesto:", p.monto
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    if (!Number.isFinite(monto) || monto <= 0) {
+        alert("Ingresa un valor válido.");
+        return;
+    }
+
+    p.monto = monto;
+
+    abrir("presupuestos");
+}
+
+function eliminarPresupuesto(id) {
+
+    if (!confirm("¿Deseas eliminar este presupuesto?")) return;
+
+    finanzas.presupuestos = finanzas.presupuestos.filter(
+        p => p.id !== id
+    );
+
+    abrir("presupuestos");
+}
+
+function editarAhorro(id) {
+
+    const a = finanzas.ahorros.find(
+        a => a.id === id
+    );
+
+    if (!a) return;
+
+    const nombre = prompt(
+        "Nuevo nombre del ahorro:", a.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Nueva meta de ahorro:", a.meta
+    );
+
+    if (entrada === null) return;
+
+    const meta = Number(entrada);
+
+    if (!Number.isFinite(meta) || meta <= 0) {
+        alert("Ingresa una meta válida.");
+        return;
+    }
+
+    a.nombre = nombre.trim();
+    a.meta = meta;
+
+    abrir("ahorros");
+}
+
+function eliminarAhorro(id) {
+
+    const a = finanzas.ahorros.find(
+        a => a.id === id
+    );
+
+    if (!a) return;
+
+    if (!confirm(
+        "¿Eliminar este ahorro y liberar el dinero reservado?"
+    )) return;
+
+    finanzas.ahorros = finanzas.ahorros.filter(
+        a => a.id !== id
+    );
+
+    actualizar();
+    abrir("ahorros");
+}
+function editarCuenta(id) {
+
+    const cuenta = finanzas.cuentas.find(
+        c => c.id === id
+    );
+
+    if (!cuenta) return;
+
+    const nombre = prompt(
+        "Nuevo nombre:", cuenta.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Saldo inicial:", cuenta.saldoInicial
+    );
+
+    if (entrada === null) return;
+
+    const saldo = Number(entrada);
+
+    if (!Number.isFinite(saldo) || saldo < 0) {
+        alert("Saldo incorrecto.");
+        return;
+    }
+
+    const anterior = cuenta.saldoInicial;
+
+    cuenta.saldoInicial = saldo;
+
+    if (!saldosValidos()) {
+        cuenta.saldoInicial = anterior;
+        alert("El saldo sería insuficiente.");
+        return;
+    }
+
+    cuenta.nombre = nombre.trim();
+
+    actualizar();
+    abrir("cuentas");
+}
+
+function eliminarCuenta(id) {
+
+    const vinculada =
+        finanzas.movimientos.some(
+            m => m.cuenta === id || m.destino === id
+        ) ||
+        finanzas.ahorros.some(
+            a => a.cuenta === id
+        );
+
+    if (vinculada) {
+        alert("Esta cuenta tiene registros asociados.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar esta cuenta?")) return;
+
+    finanzas.cuentas = finanzas.cuentas.filter(
+        c => c.id !== id
+    );
+
+    actualizar();
+    abrir("cuentas");
+}
+function movimientoVinculado(m) {
+    return m.tipo === "transferencia" ||
+        m.transferenciaId || m.ventaId ||
+        m.gastoNegocioId || m.pagoDeudaId ||
+        m.deudaId;
+}
+
+function saldosValidos() {
+    return finanzas.cuentas.every(c =>
+        saldoCuenta(c) - reservadoCuenta(c.id) >= -0.000001
+    );
+}
+
+function editarMovimiento(id) {
+
+    const m = finanzas.movimientos.find(
+        m => m.id === id
+    );
+
+    if (!m || movimientoVinculado(m)) return;
+
+    const descripcion = prompt(
+        "Nueva descripción:", m.descripcion
+    );
+
+    if (descripcion === null) return;
+
+    const categoria = prompt(
+        "Nueva categoría:", m.categoria
+    );
+
+    if (categoria === null) return;
+
+    const entrada = prompt(
+        "Nuevo valor:", m.valor
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    if (!descripcion.trim() || !categoria.trim() ||
+        !Number.isFinite(monto) || monto <= 0) {
+        alert("Datos incorrectos.");
+        return;
+    }
+
+    const anterior = m.valor;
+    m.valor = monto;
+
+    if (!saldosValidos()) {
+        m.valor = anterior;
+        alert("El cambio dejaría una cuenta sin saldo suficiente.");
+        return;
+    }
+
+    m.descripcion = descripcion.trim();
+    m.categoria = categoria.trim().toLowerCase();
+
+    actualizar();
+    abrir("movimientos");
+}
+
+function eliminarMovimiento(id) {
+
+    const indice = finanzas.movimientos.findIndex(
+        m => m.id === id
+    );
+
+    if (indice < 0) return;
+
+    const m = finanzas.movimientos[indice];
+
+    if (movimientoVinculado(m)) return;
+
+    if (!confirm("¿Deseas eliminar este movimiento?")) return;
+
+    finanzas.movimientos.splice(indice, 1);
+
+    if (!saldosValidos()) {
+        finanzas.movimientos.splice(indice, 0, m);
+        alert("No puedes eliminarlo porque afectaría el saldo disponible.");
+        return;
+    }
+
+    actualizar();
+    abrir("movimientos");
+}
+function resumenTransferencia() {
+
+    const monto = Math.max(
+        0, numero("montoTransferencia") || 0
+    );
+
+    const comision = Math.max(
+        0, numero("comisionTransferencia") || 0
+    );
+
+    const impuesto =
+        valor("impuestoTransferencia") === "si"
+        ? calcular4x1000(monto)
+        : 0;
+
+    document.getElementById("resumenMonto")
+        .textContent = moneda(monto);
+
+    document.getElementById("resumenImpuesto")
+        .textContent = moneda(impuesto);
+
+    document.getElementById("resumenComision")
+        .textContent = moneda(comision);
+
+    document.getElementById("resumenTotal")
+        .textContent = moneda(monto + impuesto + comision);
+
+    document.getElementById("resumenRecibido")
+        .textContent = moneda(monto);
+}
+
+function registrarTransferencia() {
+
+    const origen = valor("origenTransferencia");
+    const destino = valor("destinoTransferencia");
+    const monto = numero("montoTransferencia");
+    const comision = numero("comisionTransferencia");
+    const fecha = valor("fechaTransferencia");
+
+    const descripcion =
+        valor("descripcionTransferencia") ||
+        "Transferencia entre cuentas";
+
+    if (!origen || !destino || origen === destino) {
+
+        alert("Selecciona dos cuentas diferentes.");
+        return;
+    }
+
+    if (!Number.isFinite(monto) || monto <= 0 ||
+        !Number.isFinite(comision) || comision < 0 ||
+        !fecha) {
+
+        alert("Revisa los datos de la transferencia.");
+        return;
+    }
+
+    const cuentaOrigen = finanzas.cuentas.find(
+        c => c.id === origen
+    );
+
+    const cuentaDestino = finanzas.cuentas.find(
+        c => c.id === destino
+    );
+
+    if (!cuentaOrigen || !cuentaDestino) {
+
+        alert("Selecciona cuentas válidas.");
+        return;
+    }
+
+    const impuesto =
+        valor("impuestoTransferencia") === "si"
+        ? calcular4x1000(monto)
+        : 0;
+
+    const total = monto + impuesto + comision;
+
+    const disponible = saldoCuenta(cuentaOrigen) -
+        reservadoCuenta(origen);
+
+    if (total > disponible) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const transferenciaId = crypto.randomUUID();
+
+    finanzas.movimientos.push({
+        id: transferenciaId,
+        tipo: "transferencia",
+        cuenta: origen,
+        destino: destino,
+        descripcion: descripcion,
+        categoria: "transferencias",
+        valor: monto,
+        impuesto: impuesto,
+        comision: comision,
+        fecha: fecha
+    });
+
+    if (impuesto > 0) {
+
+        finanzas.movimientos.push({
+            id: crypto.randomUUID(),
+            transferenciaId: transferenciaId,
+            tipo: "gasto",
+            cuenta: origen,
+            descripcion: "Impuesto 4x1000",
+            categoria: "impuestos",
+            valor: impuesto,
+            fecha: fecha
+        });
+    }
+
+    if (comision > 0) {
+
+        finanzas.movimientos.push({
+            id: crypto.randomUUID(),
+            transferenciaId: transferenciaId,
+            tipo: "gasto",
+            cuenta: origen,
+            descripcion: "Comisión por transferencia",
+            categoria: "comisiones bancarias",
+            valor: comision,
+            fecha: fecha
+        });
+    }
+
+    actualizar();
+    abrir("transferencias");
+}
+
+function estadoDeuda(d) {
+
+    if (deudaPendiente(d) <= 0) {
+        return "✅ Deuda pagada";
+    }
+
+    if (!d.fecha) {
+        return "⚪ Sin fecha de pago";
+    }
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    const vencimiento = new Date(
+        d.fecha + "T00:00:00"
+    );
+
+    const dias = Math.round(
+        (vencimiento - hoy) / 86400000
+    );
+
+    if (dias < 0) {
+        return "🔴 Pago vencido hace " +
+            Math.abs(dias) + " días";
+    }
+
+    if (dias === 0) {
+        return "🔴 El pago vence hoy";
+    }
+
+    if (dias <= 7) {
+        return "🟡 Faltan " + dias +
+            " días para el pago";
+    }
+
+    return "🟢 Faltan " + dias +
+        " días para el pago";
+}
+
+function cambiarFechaDeuda(id) {
+
+    const deuda = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!deuda) return;
+
+    const fecha = valor("nuevaFechaDeuda-" + id);
+
+    if (!fecha) {
+        alert("Selecciona una fecha válida.");
+        return;
+    }
+
+    deuda.fecha = fecha;
+
+    abrir("deudas");
+}
+
+function abonarDeuda(id) {
+
+    const deuda = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!deuda) return;
+
+    const cuenta = valor("cuentaDeuda-" + id);
+    const monto = numero("abonoDeuda-" + id);
+
+    if (!cuenta ||
+        !Number.isFinite(monto) || monto <= 0) {
+
+        alert("Selecciona una cuenta e ingresa un abono válido.");
+        return;
+    }
+
+    if (monto > deudaPendiente(deuda)) {
+
+        alert("El abono supera el saldo pendiente de la deuda.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Selecciona una cuenta válida.");
+        return;
+    }
+
+    if (monto > saldoCuenta(cuentaElegida) -
+        reservadoCuenta(cuenta)) {
+
+        alert("No tienes suficiente saldo disponible.");
+        return;
+    }
+
+    const hoy = new Date();
+
+    const fecha = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    const pagoId = crypto.randomUUID();
+
+    deuda.pagado += monto;
+
+    if (!deuda.pagos) {
+        deuda.pagos = [];
+    }
+
+    deuda.pagos.push({
+        id: pagoId,
+        monto: monto,
+        cuenta: cuenta,
+        fecha: fecha
+    });
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        pagoDeudaId: pagoId,
+        deudaId: deuda.id,
+        tipo: "gasto",
+        cuenta: cuenta,
+        descripcion: "Abono a " + deuda.nombre,
+        categoria: "deudas",
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("deudas");
+}
+
+function crearDeuda() {
+
+    const nombre = valor("nombreDeuda");
+    const tipo = valor("tipoDeuda");
+    const monto = numero("montoDeuda");
+    const pagado = numero("pagadoDeuda");
+    const cuota = numero("cuotaDeuda");
+    const fecha = valor("fechaDeuda");
+
+    if (!nombre ||
+        !Number.isFinite(monto) || monto <= 0 ||
+        !Number.isFinite(pagado) || pagado < 0 ||
+        pagado > monto ||
+        !Number.isFinite(cuota) || cuota < 0) {
+
+        alert("Revisa los datos de la deuda.");
+        return;
+    }
+
+    finanzas.deudas.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        tipo: tipo,
+        monto: monto,
+        pagado: pagado,
+        cuota: cuota,
+        fecha: fecha,
+        pagos: []
+    });
+
+    abrir("deudas");
+}
+
+function crearProducto() {
+
+    const negocio = valor("negocio");
+    const nombre = valor("productoNombre");
+    const cantidad = numero("productoCantidad");
+    const costo = numero("productoCosto");
+    const precio = numero("precioIndividual");
+
+    if (!negocio || !nombre ||
+        !Number.isInteger(cantidad) ||
+        cantidad <= 0 ||
+        !valor("productoCosto") ||
+        !Number.isFinite(costo) || costo < 0 ||
+        !Number.isFinite(precio) || precio <= 0) {
+
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    finanzas.productos.push({
+        id: crypto.randomUUID(),
+        negocio: negocio,
+        nombre: nombre,
+        cantidadInicial: cantidad,
+        costo: costo,
+        precio: precio
+    });
+
+    abrir("emprendimientos");
+}
+
+function registrarVenta() {
+
+    const tipo = valor("tipoVenta");
+    
+    const cuentaVenta = valor("cuentaVenta");
+
+    if (!finanzas.cuentas.some(c => c.id === cuentaVenta)) {
+        alert("Selecciona una cuenta para recibir el dinero.");
+        return;
+    }
+    const ingreso = numero("precioVenta");
+    const gastos = numero("gastoVenta");
+
+    const seleccion = finanzas.productos.map(p => ({
+        producto: p,
+        cantidad: numero("venta-" + p.id)
+    }));
+
+    if (seleccion.some(s =>
+        !Number.isInteger(s.cantidad) ||
+        s.cantidad < 0 ||
+        s.cantidad > inventarioDisponible(s.producto)
+    )) {
+        alert("Revisa las cantidades y el inventario.");
+        return;
+    }
+
+    const vendidos = seleccion.filter(
+        s => s.cantidad > 0
+    );
+
+    const unidades = vendidos.reduce(
+        (t, s) => t + s.cantidad, 0
+    );
+
+    if (unidades === 0 ||
+        !Number.isFinite(ingreso) || ingreso <= 0 ||
+        !Number.isFinite(gastos) || gastos < 0) {
+        alert("Completa correctamente la venta.");
+        return;
+    }
+
+    const cantidades = {
+        "Individual": 1,
+        "Dúo": 2,
+        "Trío": 3
+    };
+
+    if (cantidades[tipo] &&
+        unidades !== cantidades[tipo]) {
+
+        alert("La cantidad no coincide con el tipo de venta.");
+        return;
+    }
+
+    const cuentaGasto = valor("cuentaGastoVenta") || cuentaVenta;
+    const cuentaPagadora = finanzas.cuentas.find(c => c.id === cuentaGasto);
+    if (!cuentaPagadora || gastos > saldoCuenta(cuentaPagadora) -
+        reservadoCuenta(cuentaGasto) + (cuentaGasto === cuentaVenta ? ingreso : 0)) {
+        alert("No hay saldo disponible para cubrir los gastos de esta venta.");
+        return;
+    }
+
+    const ventaId = crypto.randomUUID();
+    
+    const hoy = new Date();
+
+    const fechaVenta = new Date(
+        hoy.getTime() - hoy.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        ventaId: ventaId,
+        tipo: "ingreso",
+        cuenta: cuentaVenta,
+        descripcion: "Venta de emprendimiento",
+        categoria: "emprendimientos",
+        valor: ingreso,
+        fecha: fechaVenta
+    });
+
+    if (gastos > 0) {
+        finanzas.movimientos.push({
+            id: crypto.randomUUID(),
+            ventaId: ventaId,
+            tipo: "gasto",
+            cuenta: cuentaGasto,
+            descripcion: "Gastos de venta",
+            categoria: "emprendimientos",
+            valor: gastos,
+            fecha: fechaVenta
+        });
+    }
+
+    vendidos.forEach(s => {
+
+        const proporcion = s.cantidad / unidades;
+
+        finanzas.ventas.push({
+            id: crypto.randomUUID(),
+            ventaId: ventaId,
+            producto: s.producto.id,
+            nombre: s.producto.nombre,
+            tipo: tipo,
+            cantidad: s.cantidad,
+            ingreso: ingreso * proporcion,
+            costo: s.producto.costo * s.cantidad,
+            gastos: gastos * proporcion,
+            fecha: fechaVenta
+        });
+    });
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function crearAhorro() {
+
+    const nombre = valor("nombreAhorro");
+    const meta = numero("metaAhorro");
+    const cuenta = valor("cuentaAhorro");
+
+    if (!nombre || !Number.isFinite(meta) ||
+        meta <= 0 || !finanzas.cuentas.some(c => c.id === cuenta)) {
+        alert("Completa todos los datos.");
+        return;
+    }
+
+    finanzas.ahorros.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        meta: meta,
+        acumulado: 0,
+        cuenta: cuenta
+    });
+
+    abrir("ahorros");
+}
+
+function reservadoCuenta(id) {
+
+    return finanzas.ahorros
+        .filter(a => a.cuenta === id)
+        .reduce((total, a) => total + a.acumulado, 0);
+}
+
+function abonarAhorro(id) {
+
+    const ahorro = finanzas.ahorros.find(a => a.id === id);
+
+    const monto = Number(
+        prompt("¿Cuánto dinero deseas ahorrar?")
+    );
+
+    if (!Number.isFinite(monto) || monto <= 0) return;
+
+    const cuenta = finanzas.cuentas.find(
+        c => c.id === ahorro.cuenta
+    );
+
+    const disponible =
+        saldoCuenta(cuenta) - reservadoCuenta(cuenta.id);
+
+    if (monto > disponible) {
+        alert("No tienes suficiente dinero disponible.");
+        return;
+    }
+
+    ahorro.acumulado += monto;
+
+    actualizar();
+    abrir("ahorros");
+}
+
+function retirarAhorro(id) {
+
+    const ahorro = finanzas.ahorros.find(a => a.id === id);
+
+    const monto = Number(
+        prompt("¿Cuánto dinero deseas retirar?")
+    );
+
+    if (!Number.isFinite(monto) || monto <= 0) return;
+
+    if (monto > ahorro.acumulado) {
+        alert("No tienes suficiente dinero en esta alcancía.");
+        return;
+    }
+
+    ahorro.acumulado -= monto;
+
+    actualizar();
+    abrir("ahorros");
+}
+
+function agregarCuenta() {
+
+    const nombre = valor("nombreCuenta");
+    const saldo = numero("saldoInicial");
+
+    if (!nombre || !valor("saldoInicial") ||
+        !Number.isFinite(saldo) || saldo < 0) {
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    finanzas.cuentas.push({
+        id: crypto.randomUUID(),
+        nombre: nombre,
+        saldoInicial: saldo
+    });
+
+    actualizar();
+    abrir("cuentas");
+}
+
+function agregarMovimiento() {
+
+    const monto = numero("monto");
+    const cuenta = valor("cuenta");
+    const tipo = valor("tipo");
+    const descripcion = valor("descripcion");
+    const categoria = valor("categoria").toLowerCase();
+    const fecha = valor("fecha");
+
+    if (!Number.isFinite(monto) || monto <= 0 ||
+        !cuenta || !descripcion || !categoria || !fecha) {
+        alert("Completa todos los datos del movimiento.");
+        return;
+    }
+
+    const cuentaElegida = finanzas.cuentas.find(
+        c => c.id === cuenta
+    );
+
+    if (!cuentaElegida) {
+        alert("Primero debes crear una cuenta.");
+        return;
+    }
+
+    if (tipo === "gasto" &&
+        monto > saldoCuenta(cuentaElegida) - reservadoCuenta(cuentaElegida.id)) {
+        alert("No tienes saldo suficiente en esta cuenta.");
+        return;
+    }
+
+    finanzas.movimientos.push({
+        id: crypto.randomUUID(),
+        tipo: tipo,
+        cuenta: cuenta,
+        descripcion: descripcion,
+        categoria: categoria,
+        valor: monto,
+        fecha: fecha
+    });
+
+    actualizar();
+    abrir("movimientos");
+}
+
+function agregarPresupuesto() {
+
+    const categoria =
+        valor("nombrePresupuesto").toLowerCase();
+
+    const monto = numero("montoPresupuesto");
+    const mes = valor("mesPresupuesto");
+
+    if (!categoria || !Number.isFinite(monto) ||
+        monto <= 0 || !mes) {
+        alert("Completa correctamente los datos.");
+        return;
+    }
+
+    if (finanzas.presupuestos.some(
+        p => p.categoria === categoria && p.mes === mes
+    )) {
+        alert("Ya existe un presupuesto para esa categoría y mes.");
+        return;
+    }
+
+    finanzas.presupuestos.push({
+        id: crypto.randomUUID(),
+        categoria: categoria,
+        monto: monto,
+        mes: mes
+    });
+
+    abrir("presupuestos");
+}
+
+actualizar();
+
+</script>
+
+<script type="module">
+/* Firebase Web SDK: configuración pública del proyecto, no contiene contraseñas.
+   Los documentos se protegen mediante las reglas de Firestore y autenticación. */
+const firebaseConfig = {
+    apiKey: "AIzaSyALuBY7naxNxF8v8_j9a2n5LYIAHxtjOv4",
+    authDomain: "mis-finanzas-8eb9c.firebaseapp.com",
+    projectId: "mis-finanzas-8eb9c",
+    storageBucket: "mis-finanzas-8eb9c.firebasestorage.app",
+    messagingSenderId: "1029324856895",
+    appId: "1:1029324856895:web:ef267822cfa6901567e28a"
+};
+const $ = id => document.getElementById(id);
+const main = $("appMain");
+const login = $("login");
+const sesion = $("sesion");
+const estadoLogin = $("estadoLogin");
+const estado = $("estadoSync");
+const salir = $("btnSalir");
+const refresh = $("btnRefrescar");
+const backup = $("btnBackup");
+const entrar = $("btnLogin");
+const reset = $("btnReset");
+const vacio = () => ({
+    cuentas: [], movimientos: [], presupuestos: [], ahorros: [],
+    productos: [], ventas: [], deudas: [], gastosNegocio: [], metaGanancia: 0
+});
+const clone = x => JSON.parse(JSON.stringify(x));
+const arrays = Object.keys(vacio()).filter(k => k !== "metaGanancia");
+let auth, db, api, authApi, usuario = null, ref = null, unsubscribe = null;
+let generation = 0, revision = 0, exists = false, ready = false;
+let busy = false, connected = false, stale = false, pendingSnapshot = null;
+let lastConfirmed = vacio();
+let uncertainOperation = null;
+
+function normalizar(data) {
+    const result = vacio();
+    if (!data || typeof data !== "object") throw new Error("formato-datos");
+    for (const k of arrays) {
+        if (!Array.isArray(data[k])) throw new Error("formato-datos");
+        // IDs proceden de crypto.randomUUID y se insertan en atributos de los formularios.
+        if (data[k].some(x => !x || typeof x !== "object" ||
+            typeof x.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(x.id))) {
+            throw new Error("formato-datos");
+        }
+        result[k] = clone(data[k]);
+    }
+    if (!Number.isFinite(data.metaGanancia) || data.metaGanancia < 0)
+        throw new Error("formato-datos");
+    result.metaGanancia = data.metaGanancia;
+    return result;
+}
+function reemplazar(data) {
+    Object.keys(finanzas).forEach(k => delete finanzas[k]);
+    Object.assign(finanzas, clone(data));
+}
+function renderizar() {
+    actualizar();
+    if (seccionActual === "inicio") volver();
+    else abrir(seccionActual);
+}
+function controles() {
+    main.hidden = !usuario || !ready;
+    main.inert = !usuario || !ready || busy || !connected || stale;
+    salir.disabled = busy;
+    refresh.disabled = busy;
+    backup.disabled = !ready || busy || stale || !connected;
+}
+function estadoServidor(snapshot) {
+    if (!snapshot.exists()) return {exists:false, revision:0, data:vacio(), operation:null};
+    const raw = snapshot.data();
+    if (!Number.isSafeInteger(raw.revision) || raw.revision < 1) throw new Error("formato-datos");
+    return {exists:true, revision:raw.revision, data:normalizar(raw.finanzas), operation:raw.lastOperation || null};
+}
+function cargar(snapshot, mensaje = "Datos sincronizados. Puedes registrar movimientos.") {
+    const server = estadoServidor(snapshot);
+    reemplazar(server.data);
+    lastConfirmed = clone(server.data);
+    exists = server.exists;
+    revision = server.revision;
+    ready = true; connected = true; stale = false;
+    uncertainOperation = null;
+    renderizar();
+    estado.textContent = mensaje;
+    controles();
+}
+function resetSession() {
+    if (unsubscribe) unsubscribe();
+    unsubscribe = null; ref = null;
+    ready = false; connected = false; stale = false; busy = false;
+    pendingSnapshot = null; revision = 0; exists = false; uncertainOperation = null;
+    lastConfirmed = vacio();
+    reemplazar(lastConfirmed);
+    formulario.replaceChildren();
+    volver();
+    main.hidden = true; main.inert = true;
+}
+function procesarSnapshot(snapshot) {
+    if (snapshot.metadata.hasPendingWrites) return;
+    if (snapshot.metadata.fromCache) {
+        connected = false;
+        if (!busy) estado.textContent = "Sin conexión confirmada. Reconecta y pulsa Actualizar datos; no se guardarán cambios sin conexión.";
+        controles();
+        return;
+    }
+    connected = true;
+    if (busy) { pendingSnapshot = snapshot; return; }
+    try {
+        const server = estadoServidor(snapshot);
+        if (!ready || uncertainOperation) {
+            const saved = uncertainOperation && server.operation === uncertainOperation;
+            const msg = uncertainOperation ? (saved ? "Se confirmó el guardado pendiente." :
+                "Se recuperó la versión guardada en la nube. Verifica si el último registro quedó guardado antes de repetirlo.") : undefined;
+            cargar(snapshot, msg);
+        } else if (server.exists !== exists || server.revision !== revision) {
+            if (seccionActual === "inicio") cargar(snapshot);
+            else {
+                stale = true;
+                estado.textContent = "Hay cambios en otro dispositivo. Pulsa Actualizar datos antes de registrar algo.";
+            }
+        } else if (!stale) estado.textContent = "Datos sincronizados.";
+    } catch (e) {
+        console.error("Error al cargar:", e.code || e.message);
+        stale = true;
+        estado.textContent = "No se reconoce el formato de los datos. No se sobrescribirá nada.";
+    }
+    controles();
+}
+function falloLectura(e) {
+    console.error("Error de conexión:", e.code || e.message);
+    connected = false;
+    estado.textContent = e.code === "permission-denied"
+        ? "Acceso a la base de datos denegado. Revisa las reglas de Firestore."
+        : "No se pudieron cargar los datos. Comprueba la conexión y pulsa Actualizar datos.";
+    controles();
+}
+async function recargar() {
+    if (!usuario || !ref || busy) return;
+    if (ready && seccionActual !== "inicio" && !confirm("¿Actualizar los datos? Los campos que no hayas registrado pueden borrarse.")) return;
+    const g = generation, target = ref;
+    busy = true; estado.textContent = "Consultando la nube…"; controles();
+    try {
+        const snapshot = await api.getDocFromServer(target);
+        if (g !== generation) return;
+        const server = estadoServidor(snapshot);
+        const msg = uncertainOperation
+            ? (server.operation === uncertainOperation ? "Se confirmó el guardado pendiente." :
+            "Datos actualizados. Verifica el último registro antes de repetirlo.")
+            : "Datos sincronizados.";
+        cargar(snapshot, msg);
+    } catch (e) { if (g === generation) falloLectura(e); }
+    finally {
+        if (g === generation) {
+            busy = false; controles();
+            const next = pendingSnapshot; pendingSnapshot = null;
+            if (next) procesarSnapshot(next);
+        }
+    }
+}
+async function guardar(after, before) {
+    const g = generation, target = ref, expectedRev = revision, expectedExists = exists;
+    const operation = crypto.randomUUID();
+    busy = true; pendingSnapshot = null;
+    estado.textContent = "Guardando en Firebase…"; controles();
+    try {
+        if (new TextEncoder().encode(JSON.stringify(after)).length > 800000) {
+            throw new Error("limite-documento");
+        }
+        await api.runTransaction(db, async tx => {
+            const snap = await tx.get(target);
+            const current = estadoServidor(snap);
+            if (current.exists !== expectedExists || current.revision !== expectedRev)
+                throw new Error("conflicto-version");
+            if (g !== generation || !usuario || auth.currentUser?.uid !== usuario.uid)
+                throw new Error("sesion-distinta");
+            tx.set(target, {revision:expectedRev + 1, finanzas:after,
+                lastOperation:operation, updatedAt:api.serverTimestamp()});
+        });
+        if (g !== generation) return;
+        revision = expectedRev + 1; exists = true;
+        lastConfirmed = clone(after);
+        connected = true;
+        estado.textContent = "✓ Cambios guardados en la nube.";
+    } catch (e) {
+        if (g !== generation) return;
+        // Nunca continuar editando sobre una versión incierta.
+        console.error("Error al guardar:", e.code || e.message);
+        reemplazar(before); lastConfirmed = clone(before);
+        renderizar();
+        if (e.message === "limite-documento") {
+            estado.textContent = "No guardado: límite de almacenamiento de esta versión. Los datos anteriores siguen intactos.";
+        } else {
+            uncertainOperation = operation;
+            try {
+                const snap = await api.getDocFromServer(target);
+                if (g !== generation) return;
+                const server = estadoServidor(snap);
+                cargar(snap, server.operation === operation ?
+                    "✓ Se confirmó el guardado." :
+                    e.message === "conflicto-version" ?
+                    "Otro dispositivo guardó cambios antes que este. Tu último cambio no se guardó. Revisa los datos y vuelve a registrarlo." :
+                    "El último cambio no se pudo confirmar. Revisa los datos recuperados antes de repetirlo.");
+            } catch (err) {
+                if (g !== generation) return;
+                connected = false; stale = true;
+                estado.textContent = "No se pudo confirmar el guardado. Pulsa Actualizar datos al recuperar la conexión antes de repetir el registro.";
+            }
+        }
+    } finally {
+        if (g === generation) {
+            busy = false; controles();
+            const next = pendingSnapshot; pendingSnapshot = null;
+            if (next) {
+                // Descartar snapshots anteriores a la escritura ya confirmada.
+                try {
+                    if (estadoServidor(next).revision > revision) procesarSnapshot(next);
+                } catch (e) { falloLectura(e); }
+            }
+        }
+    }
+}
+// Las funciones originales modifican el estado de memoria de manera síncrona.
+// Un único guardado transaccional cubre cada operación, incluidas las vinculadas.
+const mutations = [
+    "agregarCuenta","editarCuenta","eliminarCuenta","agregarMovimiento","editarMovimiento","eliminarMovimiento",
+    "agregarPresupuesto","editarPresupuesto","eliminarPresupuesto","crearAhorro","abonarAhorro","retirarAhorro",
+    "editarAhorro","eliminarAhorro","crearProducto","editarProducto","eliminarProducto","registrarVenta","eliminarVenta",
+    "guardarMetaGanancia","registrarGastoNegocio","eliminarGastoNegocio","crearDeuda","editarDeuda","eliminarDeuda",
+    "abonarDeuda","cambiarFechaDeuda","registrarTransferencia","eliminarTransferencia"
+];
+for (const name of mutations) {
+    const original = window[name];
+    if (typeof original !== "function") throw new Error("No se encontró " + name);
+    window[name] = function (...args) {
+        if (!usuario || !ready || busy || !connected || stale) return;
+        const before = clone(finanzas);
+        try {
+            original(...args);
+            const after = normalizar(finanzas);
+            if (JSON.stringify(before) !== JSON.stringify(after)) void guardar(after, before);
+        } catch (e) {
+            reemplazar(before);
+            renderizar();
+            estado.textContent = "No se registró el cambio por un error. Los datos anteriores siguen intactos.";
+            console.error("Error de registro:", e.message);
+        }
+    };
+}
+window.addEventListener("beforeunload", e => {
+    if (busy && usuario) { e.preventDefault(); e.returnValue = ""; }
+});
+window.addEventListener("offline", () => {
+    if (usuario) {
+        connected = false;
+        estado.textContent = "Sin conexión. Espera a reconectarte antes de registrar cambios.";
+        controles();
+    }
+});
+refresh.addEventListener("click", recargar);
+backup.addEventListener("click", () => {
+    if (!ready || busy || stale || !connected) return;
+    const blob = new Blob([JSON.stringify(lastConfirmed, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url;
+    a.download = "mis-finanzas-copia-" + new Date().toISOString().slice(0,10) + ".json";
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+function errorAuth(e) {
+    if (e.code === "auth/network-request-failed") return "No hay conexión con Firebase.";
+    if (e.code === "auth/too-many-requests") return "Demasiados intentos. Espera un poco antes de volver a intentar.";
+    if (e.code === "auth/operation-not-allowed") return "El inicio de sesión con correo y contraseña no está habilitado.";
+    if (e.code === "auth/invalid-api-key" || e.code === "auth/api-key-not-valid") return "Revisa la configuración del proyecto Firebase.";
+    return "No fue posible iniciar sesión. Comprueba tu correo y contraseña.";
+}
+$("formLogin").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!auth || entrar.disabled) return;
+    entrar.disabled = true; reset.disabled = true;
+    estadoLogin.textContent = "Iniciando sesión…";
+    const email = $("correoLogin").value.trim();
+    const password = $("claveLogin").value;
+    try {
+        await authApi.signInWithEmailAndPassword(auth, email, password);
+        $("claveLogin").value = "";
+    } catch (err) {
+        estadoLogin.textContent = errorAuth(err);
+        entrar.disabled = false; reset.disabled = false;
+    }
+});
+reset.addEventListener("click", async () => {
+    const email = $("correoLogin").value.trim();
+    if (!email || !$("correoLogin").checkValidity()) {
+        estadoLogin.textContent = "Escribe tu correo electrónico para restablecer la contraseña.";
+        return;
+    }
+    try {
+        await authApi.sendPasswordResetEmail(auth,email);
+        estadoLogin.textContent = "Si el correo está registrado, recibirás un enlace de restablecimiento.";
+    } catch (err) { estadoLogin.textContent = "No se pudo solicitar el restablecimiento. Revisa la conexión."; }
+});
+salir.addEventListener("click", async () => {
+    if (busy || !auth) return;
+    salir.disabled = true;
+    main.inert = true;
+    try { await authApi.signOut(auth); }
+    catch (e) { estado.textContent = "No se pudo cerrar sesión. Intenta de nuevo."; controles(); }
+});
+try {
+    const base = "https://www.gstatic.com/firebasejs/13.5.1/";
+    const appApi = await import(base + "firebase-app.js");
+    authApi = await import(base + "firebase-auth.js");
+    api = await import(base + "firebase-firestore.js");
+    const firebaseApp = appApi.initializeApp(firebaseConfig);
+    auth = authApi.getAuth(firebaseApp);
+    db = api.getFirestore(firebaseApp);
+    await authApi.setPersistence(auth, authApi.browserLocalPersistence);
+    authApi.onAuthStateChanged(auth, user => {
+        generation++;
+        usuario = user;
+        resetSession();
+        login.hidden = !!user;
+        sesion.hidden = !user;
+        $("claveLogin").value = "";
+        if (!user) {
+            entrar.disabled = false; reset.disabled = false;
+            estadoLogin.textContent = "Usa el correo y la contraseña de tu usuario de Firebase.";
+            return;
+        }
+        ref = api.doc(db, "usuarios", user.uid);
+        estado.textContent = "Cargando tus datos privados…";
+        controles();
+        const g = generation;
+        unsubscribe = api.onSnapshot(ref, {includeMetadataChanges:true},
+            snap => { if (g === generation) procesarSnapshot(snap); },
+            err => { if (g === generation) falloLectura(err); });
+    }, err => { estadoLogin.textContent = errorAuth(err); entrar.disabled = false; });
+} catch (e) {
+    estadoLogin.textContent = "No se pudo iniciar Firebase. Revisa tu conexión y vuelve a cargar la página.";
+    console.error("Firebase:", e.code || e.message);
+}
+</script>
+
+</body>
+</html>
