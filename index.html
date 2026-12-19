@@ -326,6 +326,18 @@ function abrir(seccion) {
                 <div class="registro">
                     <strong>${seguro(c.nombre)}</strong>
                     <p>${moneda(saldoCuenta(c))}</p>
+                    
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarCuenta('${c.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarCuenta('${c.id}')">
+    🗑️ Eliminar
+</button>
                 </div>
             `).join("")}
         `;
@@ -407,6 +419,22 @@ ${m.tipo === "transferencia" ? `
 ` : ""}
 
                     <small>${seguro(m.fecha)}</small>
+                    
+${!movimientoVinculado(m) ? `
+
+    <button class="boton"
+        style="background:#dfe8f2;color:#51465d;"
+        onclick="editarMovimiento('${m.id}')">
+        ✏️ Editar
+    </button>
+
+    <button class="boton"
+        style="background:#f4dfe2;color:#51465d;"
+        onclick="eliminarMovimiento('${m.id}')">
+        🗑️ Eliminar
+    </button>
+
+` : ""}
                 </div>
             `).join("")}
         `;
@@ -553,6 +581,11 @@ ${m.tipo === "transferencia" ? `
                     <p>${seguro(m.descripcion || "")}</p>
 
                     <small>${seguro(m.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarTransferencia('${m.id}')">
+    🗑️ Eliminar transferencia
+</button>
 
                 </div>
 
@@ -715,7 +748,17 @@ ${m.tipo === "transferencia" ? `
                     ` : `
                         <p>✅ Deuda completamente pagada</p>
                     `}
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarDeuda('${d.id}')">
+    ✏️ Editar
+</button>
 
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarDeuda('${d.id}')">
+    🗑️ Eliminar
+</button>
                     <h4>Historial de pagos</h4>
 
                     ${(d.pagos || []).slice().reverse()
@@ -959,6 +1002,11 @@ ${m.tipo === "transferencia" ? `
                     <p>${seguro(g.descripcion)}</p>
                     <p>Valor: ${moneda(g.monto)}</p>
                     <small>${seguro(g.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarGastoNegocio('${g.id}')">
+    🗑️ Eliminar desembolso
+</button>
                 </div>
 
             `).join("")}
@@ -974,6 +1022,17 @@ ${m.tipo === "transferencia" ? `
                     de ${p.cantidadInicial}</p>
                     <p>Costo unitario:
                     ${moneda(p.costo)}</p>
+                    <button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarProducto('${p.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarProducto('${p.id}')">
+    🗑️ Eliminar
+</button>
                 </div>
             `).join("")}
 
@@ -989,6 +1048,11 @@ ${m.tipo === "transferencia" ? `
                     <p>Ganancia:
                     ${moneda(gananciaVenta(v))}</p>
                     <small>${seguro(v.fecha)}</small>
+                    <button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarVenta('${v.id}')">
+    🗑️ Eliminar venta
+</button>
                 </div>
             `).join("")}
         `;
@@ -1067,6 +1131,17 @@ ${m.tipo === "transferencia" ? `
                         onclick="retirarAhorro('${a.id}')">
                         Retirar dinero
                     </button>
+                    <button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarAhorro('${a.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarAhorro('${a.id}')">
+    🗑️ Eliminar
+</button>
                 </div>
             `).join("")}
         `;
@@ -1116,6 +1191,18 @@ ${m.tipo === "transferencia" ? `
                                 style="width:${porcentaje}%">
                             </div>
                         </div>
+                        
+<button class="boton"
+    style="background:#dfe8f2;color:#51465d;"
+    onclick="editarAhorro('${a.id}')">
+    ✏️ Editar
+</button>
+
+<button class="boton"
+    style="background:#f4dfe2;color:#51465d;"
+    onclick="eliminarAhorro('${a.id}')">
+    🗑️ Eliminar
+</button>
                     </div>
                 `;
             }).join("")}
@@ -1257,6 +1344,450 @@ function guardarMetaGanancia() {
     abrir("emprendimientos");
 }
 
+function eliminarVenta(id) {
+
+    const venta = finanzas.ventas.find(
+        v => v.id === id
+    );
+
+    if (!venta || !venta.ventaId) return;
+
+    if (!confirm(
+        "¿Eliminar la venta completa y devolver los productos al inventario?"
+    )) return;
+
+    const ventasAnteriores = finanzas.ventas.slice();
+    const movimientosAnteriores = finanzas.movimientos.slice();
+
+    finanzas.ventas = finanzas.ventas.filter(
+        v => v.ventaId !== venta.ventaId
+    );
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.ventaId !== venta.ventaId
+    );
+
+    if (!saldosValidos()) {
+        finanzas.ventas = ventasAnteriores;
+        finanzas.movimientos = movimientosAnteriores;
+
+        alert("No hay saldo suficiente para revertir la venta.");
+        return;
+    }
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function eliminarGastoNegocio(id) {
+
+    if (!confirm("¿Eliminar este desembolso?")) return;
+
+    finanzas.gastosNegocio = (finanzas.gastosNegocio || [])
+        .filter(g => g.id !== id);
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.gastoNegocioId !== id
+    );
+
+    actualizar();
+    abrir("emprendimientos");
+}
+
+function editarProducto(id) {
+
+    const p = finanzas.productos.find(
+        p => p.id === id
+    );
+
+    if (!p) return;
+
+    const nombre = prompt(
+        "Nombre del producto:", p.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Precio individual:", p.precio
+    );
+
+    if (entrada === null) return;
+
+    const precio = Number(entrada);
+
+    if (!Number.isFinite(precio) || precio <= 0) {
+        alert("Ingresa un precio válido.");
+        return;
+    }
+
+    p.nombre = nombre.trim();
+    p.precio = precio;
+
+    abrir("emprendimientos");
+}
+
+function eliminarProducto(id) {
+
+    if (finanzas.ventas.some(
+        v => v.producto === id
+    )) {
+        alert("Este producto tiene ventas registradas.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar este producto?")) return;
+
+    finanzas.productos = finanzas.productos.filter(
+        p => p.id !== id
+    );
+
+    abrir("emprendimientos");
+}
+
+function eliminarTransferencia(id) {
+
+    const transferencia = finanzas.movimientos.find(
+        m => m.id === id && m.tipo === "transferencia"
+    );
+
+    if (!transferencia) return;
+
+    if (!confirm(
+        "¿Deseas eliminar y revertir esta transferencia?"
+    )) return;
+
+    const anteriores = finanzas.movimientos.slice();
+
+    finanzas.movimientos = finanzas.movimientos.filter(
+        m => m.id !== id && m.transferenciaId !== id
+    );
+
+    if (!saldosValidos()) {
+
+        finanzas.movimientos = anteriores;
+
+        alert("No puedes revertirla porque el saldo disponible es insuficiente.");
+        return;
+    }
+
+    actualizar();
+    abrir("transferencias");
+}
+
+function editarDeuda(id) {
+
+    const d = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!d) return;
+
+    const nombre = prompt(
+        "Nuevo nombre:", d.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Monto total de la deuda:", d.monto
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    const entradaCuota = prompt(
+        "Valor de la cuota mensual:", d.cuota
+    );
+
+    if (entradaCuota === null) return;
+
+    const cuota = Number(entradaCuota);
+
+    if (!Number.isFinite(monto) ||
+        monto <= 0 || monto < d.pagado ||
+        !Number.isFinite(cuota) || cuota < 0) {
+
+        alert("Revisa los valores ingresados.");
+        return;
+    }
+
+    d.nombre = nombre.trim();
+    d.monto = monto;
+    d.cuota = cuota;
+
+    abrir("deudas");
+}
+
+function eliminarDeuda(id) {
+
+    const d = finanzas.deudas.find(
+        d => d.id === id
+    );
+
+    if (!d) return;
+
+    if ((d.pagos || []).length > 0 ||
+        finanzas.movimientos.some(m => m.deudaId === id)) {
+
+        alert("Esta deuda tiene pagos registrados.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar esta deuda?")) return;
+
+    finanzas.deudas = finanzas.deudas.filter(
+        d => d.id !== id
+    );
+
+    abrir("deudas");
+}
+
+function editarPresupuesto(id) {
+
+    const p = finanzas.presupuestos.find(
+        p => p.id === id
+    );
+
+    if (!p) return;
+
+    const entrada = prompt(
+        "Nuevo presupuesto:", p.monto
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    if (!Number.isFinite(monto) || monto <= 0) {
+        alert("Ingresa un valor válido.");
+        return;
+    }
+
+    p.monto = monto;
+
+    abrir("presupuestos");
+}
+
+function eliminarPresupuesto(id) {
+
+    if (!confirm("¿Deseas eliminar este presupuesto?")) return;
+
+    finanzas.presupuestos = finanzas.presupuestos.filter(
+        p => p.id !== id
+    );
+
+    abrir("presupuestos");
+}
+
+function editarAhorro(id) {
+
+    const a = finanzas.ahorros.find(
+        a => a.id === id
+    );
+
+    if (!a) return;
+
+    const nombre = prompt(
+        "Nuevo nombre del ahorro:", a.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Nueva meta de ahorro:", a.meta
+    );
+
+    if (entrada === null) return;
+
+    const meta = Number(entrada);
+
+    if (!Number.isFinite(meta) || meta <= 0) {
+        alert("Ingresa una meta válida.");
+        return;
+    }
+
+    a.nombre = nombre.trim();
+    a.meta = meta;
+
+    abrir("ahorros");
+}
+
+function eliminarAhorro(id) {
+
+    const a = finanzas.ahorros.find(
+        a => a.id === id
+    );
+
+    if (!a) return;
+
+    if (!confirm(
+        "¿Eliminar este ahorro y liberar el dinero reservado?"
+    )) return;
+
+    finanzas.ahorros = finanzas.ahorros.filter(
+        a => a.id !== id
+    );
+
+    actualizar();
+    abrir("ahorros");
+}
+function editarCuenta(id) {
+
+    const cuenta = finanzas.cuentas.find(
+        c => c.id === id
+    );
+
+    if (!cuenta) return;
+
+    const nombre = prompt(
+        "Nuevo nombre:", cuenta.nombre
+    );
+
+    if (nombre === null || !nombre.trim()) return;
+
+    const entrada = prompt(
+        "Saldo inicial:", cuenta.saldoInicial
+    );
+
+    if (entrada === null) return;
+
+    const saldo = Number(entrada);
+
+    if (!Number.isFinite(saldo) || saldo < 0) {
+        alert("Saldo incorrecto.");
+        return;
+    }
+
+    const anterior = cuenta.saldoInicial;
+
+    cuenta.saldoInicial = saldo;
+
+    if (!saldosValidos()) {
+        cuenta.saldoInicial = anterior;
+        alert("El saldo sería insuficiente.");
+        return;
+    }
+
+    cuenta.nombre = nombre.trim();
+
+    actualizar();
+    abrir("cuentas");
+}
+
+function eliminarCuenta(id) {
+
+    const vinculada =
+        finanzas.movimientos.some(
+            m => m.cuenta === id || m.destino === id
+        ) ||
+        finanzas.ahorros.some(
+            a => a.cuenta === id
+        );
+
+    if (vinculada) {
+        alert("Esta cuenta tiene registros asociados.");
+        return;
+    }
+
+    if (!confirm("¿Deseas eliminar esta cuenta?")) return;
+
+    finanzas.cuentas = finanzas.cuentas.filter(
+        c => c.id !== id
+    );
+
+    actualizar();
+    abrir("cuentas");
+}
+function movimientoVinculado(m) {
+    return m.tipo === "transferencia" ||
+        m.transferenciaId || m.ventaId ||
+        m.gastoNegocioId || m.pagoDeudaId ||
+        m.deudaId;
+}
+
+function saldosValidos() {
+    return finanzas.cuentas.every(c =>
+        saldoCuenta(c) - reservadoCuenta(c.id) >= -0.000001
+    );
+}
+
+function editarMovimiento(id) {
+
+    const m = finanzas.movimientos.find(
+        m => m.id === id
+    );
+
+    if (!m || movimientoVinculado(m)) return;
+
+    const descripcion = prompt(
+        "Nueva descripción:", m.descripcion
+    );
+
+    if (descripcion === null) return;
+
+    const categoria = prompt(
+        "Nueva categoría:", m.categoria
+    );
+
+    if (categoria === null) return;
+
+    const entrada = prompt(
+        "Nuevo valor:", m.valor
+    );
+
+    if (entrada === null) return;
+
+    const monto = Number(entrada);
+
+    if (!descripcion.trim() || !categoria.trim() ||
+        !Number.isFinite(monto) || monto <= 0) {
+        alert("Datos incorrectos.");
+        return;
+    }
+
+    const anterior = m.valor;
+    m.valor = monto;
+
+    if (!saldosValidos()) {
+        m.valor = anterior;
+        alert("El cambio dejaría una cuenta sin saldo suficiente.");
+        return;
+    }
+
+    m.descripcion = descripcion.trim();
+    m.categoria = categoria.trim().toLowerCase();
+
+    actualizar();
+    abrir("movimientos");
+}
+
+function eliminarMovimiento(id) {
+
+    const indice = finanzas.movimientos.findIndex(
+        m => m.id === id
+    );
+
+    if (indice < 0) return;
+
+    const m = finanzas.movimientos[indice];
+
+    if (movimientoVinculado(m)) return;
+
+    if (!confirm("¿Deseas eliminar este movimiento?")) return;
+
+    finanzas.movimientos.splice(indice, 1);
+
+    if (!saldosValidos()) {
+        finanzas.movimientos.splice(indice, 0, m);
+        alert("No puedes eliminarlo porque afectaría el saldo disponible.");
+        return;
+    }
+
+    actualizar();
+    abrir("movimientos");
+}
 function resumenTransferencia() {
 
     const monto = Math.max(
